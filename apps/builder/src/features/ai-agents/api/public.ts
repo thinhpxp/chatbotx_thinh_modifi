@@ -1,3 +1,4 @@
+import { listWorkspaceProviderModels } from "@chatbotx.io/ai/server"
 import { aiAgentService } from "@chatbotx.io/business"
 import { notFoundException } from "@chatbotx.io/business/errors"
 import { zodBigintAsString } from "@chatbotx.io/utils"
@@ -16,7 +17,11 @@ import {
   createPublicAIAgentRequest,
   updatePublicAIAgentRequest,
 } from "../schema/public-action"
-import { publicListAIAgentsResponse } from "../schema/query"
+import {
+  listAIProviderModelsRequest,
+  listAIProviderModelsResponse,
+  publicListAIAgentsResponse,
+} from "../schema/query"
 import {
   publicAIAgentResourceSchema,
   toPublicAIAgentResource,
@@ -168,4 +173,31 @@ export const aiAgentsPublicRouter = {
         ids: [input.id],
       })
     }),
+
+  listModels: workspaceTokenAuthAPI
+    .route({
+      method: "GET",
+      path: "/v1/ai-agents/models",
+      summary: "List available AI models for workspace providers",
+      description:
+        "Queries connected AI providers using the workspace's configured API keys and merges them with built-in model suggestions. Pass `refresh=true` to bypass the short-lived cache.",
+      tags: ["AI Agents"],
+      spec: mcpSpec({
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+        readOnlyHint: true,
+        visibility: "default",
+      }),
+    })
+    .input(listAIProviderModelsRequest)
+    .output(listAIProviderModelsResponse)
+    .errors(possibleErrorsOnListingResource)
+    .handler(
+      async ({ context, input }) =>
+        await listWorkspaceProviderModels({
+          workspaceId: context.workspace.id,
+          refresh: input.refresh,
+        }),
+    ),
 }

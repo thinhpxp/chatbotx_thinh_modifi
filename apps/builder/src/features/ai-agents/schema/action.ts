@@ -1,12 +1,4 @@
-import {
-  aiProviders,
-  claudeModels,
-  deepseekModels,
-  geminiModels,
-  museModels,
-  openaiModels,
-  openrouterModels,
-} from "@chatbotx.io/ai"
+import { aiProviders } from "@chatbotx.io/ai"
 import {
   aiAgentActionRulesSchema,
   aiMessageRoles,
@@ -29,6 +21,8 @@ const webSearchAuthorizedDomainsSchema = z
     }),
   )
   .max(MAX_WEB_SEARCH_AUTHORIZED_DOMAINS)
+
+const aiModelIdSchema = z.string().trim().min(1).max(200)
 
 const actionPromptSchema = z
   .string()
@@ -70,7 +64,7 @@ export const createAIAgentRequest = z.object({
             provider: z
               .literal(aiProviders.enum.gemini)
               .describe("AI provider for this model entry."),
-            model: geminiModels.describe(
+            model: aiModelIdSchema.describe(
               "Model id offered by the `gemini` provider.",
             ),
           }),
@@ -78,7 +72,7 @@ export const createAIAgentRequest = z.object({
             provider: z
               .literal(aiProviders.enum.openai)
               .describe("AI provider for this model entry."),
-            model: openaiModels.describe(
+            model: aiModelIdSchema.describe(
               "Model id offered by the `openai` provider.",
             ),
           }),
@@ -86,7 +80,7 @@ export const createAIAgentRequest = z.object({
             provider: z
               .literal(aiProviders.enum.claude)
               .describe("AI provider for this model entry."),
-            model: claudeModels.describe(
+            model: aiModelIdSchema.describe(
               "Model id offered by the `claude` provider.",
             ),
           }),
@@ -94,7 +88,7 @@ export const createAIAgentRequest = z.object({
             provider: z
               .literal(aiProviders.enum.deepseek)
               .describe("AI provider for this model entry."),
-            model: deepseekModels.describe(
+            model: aiModelIdSchema.describe(
               "Model id offered by the `deepseek` provider.",
             ),
           }),
@@ -102,7 +96,7 @@ export const createAIAgentRequest = z.object({
             provider: z
               .literal(aiProviders.enum.openrouter)
               .describe("AI provider for this model entry."),
-            model: openrouterModels.describe(
+            model: aiModelIdSchema.describe(
               "Model id offered by the `openrouter` provider.",
             ),
           }),
@@ -110,7 +104,7 @@ export const createAIAgentRequest = z.object({
             provider: z
               .literal(aiProviders.enum.muse)
               .describe("AI provider for this model entry."),
-            model: museModels.describe(
+            model: aiModelIdSchema.describe(
               "Model id offered by the `muse` provider.",
             ),
           }),

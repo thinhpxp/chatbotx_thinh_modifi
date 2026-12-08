@@ -33,4 +33,5 @@ export const invalidateAIIntegrationCache = (
     getAIIntegrationCachedKey({ workspaceId, provider }),
     getAIIntegrationCachedKey({ workspaceId, provider, autoReply: true }),
     getAIIntegrationCachedKey({ workspaceId, provider, autoReply: false }),
+    `ai-provider-models:${workspaceId}`,
   ])

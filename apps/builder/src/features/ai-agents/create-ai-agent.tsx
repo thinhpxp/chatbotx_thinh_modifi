@@ -1,10 +1,9 @@
 "use client"
 
-import { aiChatProviders, openaiCompatiblePresetConfigs } from "@chatbotx.io/ai"
+import { aiChatProviders } from "@chatbotx.io/ai"
 import { aiMessageRoles } from "@chatbotx.io/database/partials"
 import { InputField } from "@chatbotx.io/ui/components/form/input-field"
 import { SelectField } from "@chatbotx.io/ui/components/form/select-field"
-import { SliderField } from "@chatbotx.io/ui/components/form/slider-field"
 import { SwitchField } from "@chatbotx.io/ui/components/form/switch-field"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import {
@@ -37,23 +36,19 @@ import { useFieldArray } from "react-hook-form"
 import { toast } from "sonner"
 import { PlainTextEditorField } from "@/components/tiptap/plain-text-editor-field"
 import { createAIAgentAction } from "@/features/ai-agents/actions/create.action"
-import { getAiProviderLabelKey } from "@/features/ai-agents/lib/ai-provider-label"
 import {
   type CreateAIAgentRequest,
   createAIAgentRequest,
 } from "@/features/ai-agents/schema/action"
 import { AIToolMultiSelect } from "@/features/ai-tools/components/ai-tool-multi-select"
 import type { IntegrationOpenaiCompatibleResource } from "@/features/integration-openai-compatible/schema/resource"
+import { AgentModelFields } from "./components/agent-model-fields"
 import {
   AIActionsField,
   type AIAgentActionOptions,
 } from "./components/ai-actions-field"
 import { WebSearchAuthorizedDomainsField } from "./components/web-search-authorized-domains-field"
-import {
-  buildOpenaiCompatibleAgentModels,
-  getOpenaiCompatibleIntegrationLabel,
-  shouldUseCustomOpenaiCompatibleModelInput,
-} from "./openai-compatible-models"
+import { buildOpenaiCompatibleAgentModels } from "./openai-compatible-models"
 
 type CreateAIAgentDialogProps = {
   workspaceId: string
@@ -218,76 +213,12 @@ export function CreateAIAgentDialog({
                         "min(calc(var(--available-height) - 1rem), calc(100vh - 2rem))",
                     }}
                   >
-                    {modelFields.map((field, index) => {
-                      if ("kind" in field) {
-                        const integration = openaiCompatibleIntegrations.find(
-                          (item) => item.id === field.integrationId,
-                        )
-                        const presetConfig = integration
-                          ? openaiCompatiblePresetConfigs[
-                              integration.preset as keyof typeof openaiCompatiblePresetConfigs
-                            ]
-                          : undefined
-                        const providerLabel = integration
-                          ? getOpenaiCompatibleIntegrationLabel(integration)
-                          : t("openaiCompatible.provider")
-                        const label = `${providerLabel} ${t("fields.model.label")}`
-                        if (
-                          shouldUseCustomOpenaiCompatibleModelInput(
-                            presetConfig,
-                          )
-                        ) {
-                          return (
-                            <InputField
-                              key={field.id}
-                              label={label}
-                              name={`models.${index}.model`}
-                              required
-                            />
-                          )
-                        }
-                        return (
-                          <SelectField
-                            key={field.id}
-                            label={label}
-                            name={`models.${index}.model`}
-                            options={presetConfig?.modelOptions ?? []}
-                            required
-                          />
-                        )
+                    <AgentModelFields
+                      modelFields={modelFields}
+                      openaiCompatibleIntegrations={
+                        openaiCompatibleIntegrations
                       }
-
-                      const provider = aiChatProviders.find(
-                        (item) => item.provider === field.provider,
-                      )
-                      if (!provider) {
-                        return null
-                      }
-                      return (
-                        <SelectField
-                          key={field.id}
-                          label={`${t(getAiProviderLabelKey(provider.provider))} ${t("fields.model.label")}`}
-                          name={`models.${index}.model`}
-                          options={provider.modelOptions}
-                          required
-                        />
-                      )
-                    })}
-
-                    <SliderField
-                      label={t("fields.temperature.label")}
-                      max={2}
-                      min={0}
-                      name="temperature"
-                      step={0.1}
-                    />
-
-                    <SliderField
-                      label={t("fields.maxOutputTokens.label")}
-                      max={32_768}
-                      min={1}
-                      name="maxOutputTokens"
-                      step={1}
+                      workspaceId={workspaceId}
                     />
                   </PopoverContent>
                 </Popover>

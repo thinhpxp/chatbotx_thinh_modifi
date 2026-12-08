@@ -9,7 +9,6 @@ import {
   openaiModelOptions,
   openrouterModelOptions,
 } from "@chatbotx.io/ai"
-import { ComboboxField } from "@chatbotx.io/ui/components/form/combobox-field"
 import type {
   SelectFieldProps,
   SelectOption,
@@ -17,8 +16,11 @@ import type {
 import { useTranslations } from "next-intl"
 import { useMemo } from "react"
 import type { FieldValues } from "react-hook-form"
+import { ModelPickerField } from "@/features/ai-agents/components/agent-model-fields"
+import { useAIProviderModels } from "@/features/ai-agents/hooks/use-ai-provider-models"
+import { useWorkspaceId } from "@/hooks/routing"
 
-const modelOptions: Record<AIProvider, SelectOption[]> = {
+const fallbackModelOptions: Record<AIProvider, SelectOption[]> = {
   openai: openaiModelOptions,
   claude: claudeModelOptions,
   gemini: geminiModelOptions,
@@ -32,22 +34,27 @@ type AIModelSelectProps = SelectFieldProps<FieldValues> & {
 }
 
 export const AIModelSelect = (props: AIModelSelectProps) => {
-  const { provider, ...rest } = props
+  const { provider, name, label, required } = props
   const t = useTranslations()
+  const workspaceId = useWorkspaceId()
+  const { data: liveModels } = useAIProviderModels(workspaceId)
 
-  const options = useMemo(
-    () =>
-      provider === "openaiCompatible" ? [] : (modelOptions[provider] ?? []),
-    [provider],
-  )
+  const options = useMemo(() => {
+    if (provider === "openaiCompatible") {
+      return []
+    }
+    return (
+      liveModels?.providers[provider] ?? fallbackModelOptions[provider] ?? []
+    )
+  }, [liveModels, provider])
 
   return (
-    <ComboboxField
-      emptyText={t("actions.noRecordFound")}
-      label={t("fields.model.label")}
+    <ModelPickerField
+      defaultCustom={provider === "openaiCompatible"}
+      label={label ?? t("fields.model.label")}
+      name={name}
       options={options}
-      placeholder={t("actions.pleaseSelect")}
-      {...rest}
+      required={required}
     />
   )
 }

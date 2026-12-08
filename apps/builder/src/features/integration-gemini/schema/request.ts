@@ -3,7 +3,12 @@ import { geminiModels } from "@/features/integration-gemini/schema/models"
 
 export const connectGeminiRequest = z.object({
   apiKey: z.string(),
-  model: geminiModels.default(geminiModels.enum["gemini-3.5-flash"]),
+  model: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .default(geminiModels.enum["gemini-3.5-flash"]),
   temperature: z.number().min(0).max(1).default(0.4),
   maxOutputTokens: z.number().min(1).default(1024),
 })

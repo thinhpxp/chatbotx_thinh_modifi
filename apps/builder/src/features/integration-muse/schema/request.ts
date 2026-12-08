@@ -3,7 +3,12 @@ import { z } from "zod"
 
 export const connectMuseSchema = z.object({
   apiKey: z.string().min(1),
-  model: museModels.default(museModels.enum["muse-spark-1.3"]),
+  model: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .default(museModels.enum["muse-spark-1.3"]),
   temperature: z.number().min(0).max(1).default(0.4),
   // Muse counts reasoning tokens against the output budget.
   maxOutputTokens: z.number().min(1).default(4096),

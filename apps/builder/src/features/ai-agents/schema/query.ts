@@ -25,3 +25,22 @@ export const publicListAIAgentsResponse = z.object({
 })
 
 export type ListAIAgentsResponse = z.infer<typeof listAIAgentsResponse>
+
+export const aiProviderModelOptionSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+})
+
+export const listAIProviderModelsRequest = z.object({
+  refresh: z.coerce.boolean().optional(),
+})
+
+export const listAIProviderModelsResponse = z.object({
+  providers: z.record(z.string(), z.array(aiProviderModelOptionSchema)),
+  openaiCompatible: z.record(z.string(), z.array(aiProviderModelOptionSchema)),
+  fetchedProviders: z.array(z.string()),
+})
+
+export type ListAIProviderModelsResponse = z.infer<
+  typeof listAIProviderModelsResponse
+>
