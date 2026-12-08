@@ -66,7 +66,7 @@
       ]
     },
     "patchedDependencies": {
-      "zca-js@2.2.0": "patches/zca-js@2.2.0.patch"
+      "zca-js@2.4.0": "patches/zca-js@2.4.0.patch"
     }
   }
 }

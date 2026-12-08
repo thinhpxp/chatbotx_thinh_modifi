@@ -142,8 +142,8 @@ catalogs:
       specifier: ^5.1.0
       version: 5.1.0
     zca-js:
-      specifier: 2.2.0
-      version: 2.2.0
+      specifier: 2.4.0
+      version: 2.4.0
 
 overrides:
   typescript: ^5
@@ -153,11 +153,6 @@ overrides:
   miniflare>zod: ^3.22.3
   google-auth-library: ^10.7.0
   '@codemirror/state': 6.7.0
-
-patchedDependencies:
-  zca-js@2.2.0:
-    hash: c6369af2a6bd0d96fc540770574dda877021819f4a31fc020346e21345f60cab
-    path: patches/zca-js@2.2.0.patch
 
 importers:
 
@@ -2421,7 +2416,7 @@ importers:
         version: 8.12.3
       zca-js:
         specifier: 'catalog:'
-        version: 2.2.0(patch_hash=c6369af2a6bd0d96fc540770574dda877021819f4a31fc020346e21345f60cab)
+        version: 2.4.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -11783,8 +11778,8 @@ packages:
     resolution: {integrity: sha512-4LCcse/U2MHZ63HAJVE+v71o7yOdIe4cZ70Wpf8D/IyjDKYQLV5GD46B+hSTjJsvV5PztjvHoU580EftxjDZFQ==}
     engines: {node: '>=12.20'}
 
-  zca-js@2.2.0:
-    resolution: {integrity: sha512-pBU0T0/uadH3Neq7yMssUmE769VVuqKhL8YD1HqQQG8e6lkwueAopNu0vhJdqiJRHZdPIEomT2FxRzauOx4pgA==}
+  zca-js@2.4.0:
+    resolution: {integrity: sha512-6LsTerRCRLRkbXx3i9SSc58WtHgSzUgQ5LAO6Y3hjjdtQ/AbEumrvBsBh5fQACc1cn3XhImtWGntVHgTrAPyYg==}
     engines: {node: '>=18.0.0'}
 
   zip-stream@4.1.1:
@@ -19422,7 +19417,7 @@ snapshots:
 
   yocto-queue@1.2.2: {}
 
-  zca-js@2.2.0(patch_hash=c6369af2a6bd0d96fc540770574dda877021819f4a31fc020346e21345f60cab):
+  zca-js@2.4.0:
     dependencies:
       crypto-js: 4.2.0
       form-data: 4.0.5

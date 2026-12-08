@@ -1,8 +1,8 @@
 diff --git a/dist/apis/listen.js b/dist/apis/listen.js
-index ce5d95e1ea1791f5225e7d4a6f2cd734f0c2d67d..e437aa0f7a3cef247d079ed980c8f51784d6a78c 100644
+index 4d72f5ce5cb4011c21d1899f60f2a7a091c4ba5a..9b33206ee235b1e1d1a2374938d87db42ec7ac93 100644
 --- a/dist/apis/listen.js
 +++ b/dist/apis/listen.js
-@@ -154,6 +154,15 @@ export class Listener extends EventEmitter {
+@@ -155,6 +155,15 @@ export class Listener extends EventEmitter {
                  if (decodedData.length == 0)
                      return;
                  const parsed = JSON.parse(decodedData);
@@ -19,10 +19,10 @@ index ce5d95e1ea1791f5225e7d4a6f2cd734f0c2d67d..e437aa0f7a3cef247d079ed980c8f517
                      this.cipherKey = parsed.key;
                      this.emit("cipher_key", parsed.key);
 diff --git a/dist/cjs/apis/listen.cjs b/dist/cjs/apis/listen.cjs
-index 1e8be5688e3684404b1452a4a2743db4d8a69fd6..58694bb289a2d182587e568357bddd0fc547a761 100644
+index f28320a154ebbc85825332c14a295b6da67a6810..838052314f58abfb84cce590b7670fdc7345d0eb 100644
 --- a/dist/cjs/apis/listen.cjs
 +++ b/dist/cjs/apis/listen.cjs
-@@ -167,6 +167,15 @@ class Listener extends EventEmitter {
+@@ -168,6 +168,15 @@ class Listener extends EventEmitter {
                  if (decodedData.length == 0)
                      return;
                  const parsed = JSON.parse(decodedData);
