@@ -589,8 +589,7 @@ export async function listZaloPersonalLiveGroups(
       groupId: group.groupId,
       name: group.name,
       avatar: group.avatar ?? null,
-      totalMember: group.totalMember,
-      desc: group.desc,
+      memberCount: group.memberCount,
       creatorId: group.creatorId ?? null,
       adminIds: group.adminIds ?? [],
       channelGroupId: local?.id ?? null,
@@ -627,7 +626,7 @@ export async function syncZaloPersonalLiveGroups(
       sourceId: live.groupId,
       name: live.name || prior?.name || live.groupId,
       avatar: live.avatar ?? null,
-      memberCount: live.totalMember,
+      memberCount: live.memberCount,
       isAllowed: prior?.isAllowed ?? row.groupReceiveMode !== "allowlist",
       lastSyncedAt: now,
       metadata: {

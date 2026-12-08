@@ -112,12 +112,15 @@ describe("channelGroups API helpers", () => {
       auth: { authType: "custom", zaloUserId: "me-1", session: {} },
     })
     mocks.zaloRunAction.mockResolvedValue({
-      groupId: "g-zalo-1",
-      name: "VIP Support",
-      avatar: "https://avatar/group.png",
-      totalMember: 2,
-      creatorId: "u-owner",
-      adminIds: ["u-admin"],
+      group: {
+        groupId: "g-zalo-1",
+        name: "VIP Support",
+        avatar: "https://avatar/group.png",
+        memberCount: 2,
+        creatorId: "u-owner",
+        adminIds: ["u-admin"],
+        memberIds: ["u-owner", "u-admin"],
+      },
       members: [
         {
           uid: "u-owner",

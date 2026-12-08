@@ -197,8 +197,7 @@ export const zaloPersonalLiveGroupResource = z.object({
   groupId: z.string().describe("Zalo group id."),
   name: z.string(),
   avatar: z.string().nullable(),
-  totalMember: z.number().int().nonnegative(),
-  desc: z.string(),
+  memberCount: z.number().int().nonnegative(),
   creatorId: z.string().nullable(),
   adminIds: z.array(z.string()),
   channelGroupId: z

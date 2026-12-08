@@ -114,23 +114,24 @@ export async function syncWorkspaceChannelGroupMembers(input: {
     throw toZaloPersonalRequestError(error)
   }
 
-  if (!details) {
+  if (!details || (!details.group && details.members.length === 0)) {
     throw notFoundException("Group not found on Zalo")
   }
 
-  const adminSet = new Set(details.adminIds ?? [])
+  const liveGroup = details.group
+  const adminSet = new Set(liveGroup?.adminIds ?? [])
   const now = new Date()
   const updatedGroup = await channelGroupService.updateGroupSettings({
     workspaceId: input.workspaceId,
     groupId: group.id,
-    name: details.name || group.name,
-    avatar: details.avatar ?? group.avatar,
-    memberCount: Math.max(details.totalMember, details.members.length),
+    name: liveGroup?.name || group.name,
+    avatar: liveGroup?.avatar ?? group.avatar,
+    memberCount: Math.max(liveGroup?.memberCount ?? 0, details.members.length),
     lastSyncedAt: now,
     metadata: {
       ...(group.metadata ?? {}),
-      creatorId: details.creatorId ?? null,
-      adminIds: details.adminIds ?? [],
+      creatorId: liveGroup?.creatorId ?? null,
+      adminIds: liveGroup?.adminIds ?? [],
     },
   })
 
@@ -138,7 +139,7 @@ export async function syncWorkspaceChannelGroupMembers(input: {
   for (const member of details.members) {
     syncedUids.add(member.uid)
     let role: ChannelGroupMemberRole = "member"
-    if (details.creatorId === member.uid) {
+    if (liveGroup?.creatorId === member.uid) {
       role = "owner"
     } else if (adminSet.has(member.uid)) {
       role = "admin"
