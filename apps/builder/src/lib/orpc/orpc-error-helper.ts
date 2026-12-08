@@ -1741,6 +1741,12 @@ export const possibleErrorsOnZaloPersonalRequest = {
   ...possibleIdempotencyErrors,
 } satisfies ErrorMap
 
+export const possibleErrorsOnReadingZaloPersonalResource = {
+  notFound,
+  businessError,
+  ...zaloPersonalErrors,
+} satisfies ErrorMap
+
 const zaloPersonalProxyTestRateLimited = {
   tooManyRequests: {
     message: "Too many proxy tests. Wait a minute.",

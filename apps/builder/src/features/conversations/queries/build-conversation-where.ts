@@ -197,6 +197,13 @@ export function buildConversationWhere(
     where.contactInboxes = { channel: input.channel }
   }
 
+  // ── kind (`dm` | `group` | `all`) ─────────────────────────────────────────
+  if (input.kind === "dm") {
+    where.groupId = { isNull: true }
+  } else if (input.kind === "group") {
+    where.groupId = { isNotNull: true }
+  }
+
   // ── keyword (smart contact search, including sourceId) ───────────────────
   if (input.keyword) {
     addContactWhere(

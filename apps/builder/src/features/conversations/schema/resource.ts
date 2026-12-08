@@ -10,6 +10,7 @@ import { CLOSED_SEND_OPTIONS } from "@chatbotx.io/sdk"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import z from "zod"
 import { inboxTeamResource } from "@/enterprise/features/inbox-teams/schema/resource"
+import { channelGroupSummaryResource } from "@/features/channel-groups/schema/resource"
 import { contactInboxResource } from "@/features/contact-inboxes/schema/resource"
 import { contactResource } from "@/features/contacts/schema/resource"
 import { messageResourceWithRelations } from "@/features/messages/schema/resource"
@@ -223,6 +224,7 @@ export const listConversationsItemResource = conversationResource.extend({
   contact: conversationContactResource.nullable(),
   assignedUser: userResource.nullable(),
   assignedInboxTeam: inboxTeamResource.nullable(),
+  group: channelGroupSummaryResource.nullable().optional(),
 })
 export type ListConversationItemResource = z.infer<
   typeof listConversationsItemResource

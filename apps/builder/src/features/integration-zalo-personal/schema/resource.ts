@@ -2,7 +2,11 @@ import {
   zaloPersonalQrErrorCodes,
   zaloPersonalQrStatuses,
 } from "@chatbotx.io/business"
-import { connectionStatuses } from "@chatbotx.io/database/partials"
+import {
+  connectionStatuses,
+  groupAiTriggerModes,
+  groupReceiveModes,
+} from "@chatbotx.io/database/partials"
 import { z } from "zod"
 
 /** The channel's proxy as it may be shown: never the password or full URL. */
@@ -41,6 +45,16 @@ export const zaloPersonalAccountResource = z.object({
     .nullable()
     .describe("When the account last started receiving messages."),
   createdAt: z.date(),
+  groupReceiveMode: groupReceiveModes
+    .optional()
+    .describe("Group receive mode for this account: `all`, `allowlist`, or `off`."),
+  groupAiTriggerMode: groupAiTriggerModes
+    .optional()
+    .describe("Default AI trigger mode in groups: `mention_or_prefix`, `all`, or `off`."),
+  groupAiTriggerPrefixes: z
+    .array(z.string())
+    .optional()
+    .describe("Default command prefixes for AI/keyword replies in groups."),
 })
 export type ZaloPersonalAccountResource = z.infer<
   typeof zaloPersonalAccountResource
@@ -173,4 +187,24 @@ export const zaloPersonalProxyTestResource = z.object({
 })
 export type ZaloPersonalProxyTestResource = z.infer<
   typeof zaloPersonalProxyTestResource
+>
+
+export const zaloPersonalLiveGroupResource = z.object({
+  groupId: z.string().describe("Zalo group id."),
+  name: z.string(),
+  avatar: z.string().nullable(),
+  totalMember: z.number().int().nonnegative(),
+  desc: z.string(),
+  creatorId: z.string().nullable(),
+  adminIds: z.array(z.string()),
+  channelGroupId: z
+    .string()
+    .nullable()
+    .describe("Local `channelGroups` id if synced/known in this workspace."),
+  conversationId: z.string().nullable(),
+  isAllowed: z.boolean().nullable(),
+  aiTriggerMode: groupAiTriggerModes.nullable(),
+})
+export type ZaloPersonalLiveGroupResource = z.infer<
+  typeof zaloPersonalLiveGroupResource
 >

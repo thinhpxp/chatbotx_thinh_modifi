@@ -1,4 +1,5 @@
 import {
+  channelGroupService,
   coexistService,
   integrationZaloPersonalService,
   workspaceService,
@@ -29,6 +30,7 @@ import { assertApiNotRateLimited } from "@/lib/rate-limit/api-rate-limit"
 import type {
   ZaloPersonalAccountResource,
   ZaloPersonalHistorySyncResource,
+  ZaloPersonalLiveGroupResource,
   ZaloPersonalProxyTestResource,
   ZaloPersonalQrLoginResource,
 } from "../schema/resource"
@@ -544,4 +546,98 @@ export async function setZaloPersonalHistorySync(
     detail: `${props.enabled ? "started" : "stopped"} old message sync for the Zalo personal account (#${props.id})`,
   })
   return await getZaloPersonalHistorySync(props)
+}
+
+export async function updateZaloPersonalGroupSettings(
+  props: AccountRef & {
+    groupReceiveMode?: "all" | "allowlist" | "off"
+    groupAiTriggerMode?: "mention_or_prefix" | "all" | "off"
+    groupAiTriggerPrefixes?: string[]
+  },
+): Promise<ZaloPersonalAccountResource> {
+  const updated = await integrationZaloPersonalService.updateGroupSettings({
+    workspaceId: props.workspaceId,
+    integrationId: props.id,
+    groupReceiveMode: props.groupReceiveMode,
+    groupAiTriggerMode: props.groupAiTriggerMode,
+    groupAiTriggerPrefixes: props.groupAiTriggerPrefixes,
+  })
+  return await toAccountResource(updated)
+}
+
+export async function listZaloPersonalLiveGroups(
+  ref: AccountRef,
+): Promise<ZaloPersonalLiveGroupResource[]> {
+  const row = await integrationZaloPersonalService.findActiveById(ref)
+  const [liveGroups, localGroups] = await Promise.all([
+    runZaloCall(() =>
+      integrations.zaloPersonal.runAction("listGroups", {
+        auth: row.auth as ZaloPersonalAuthValue,
+      }),
+    ),
+    channelGroupService.listGroups({
+      workspaceId: ref.workspaceId,
+      inboxId: row.inboxId,
+      limit: 200,
+    }),
+  ])
+
+  const localBySourceId = new Map(localGroups.map((g) => [g.sourceId, g]))
+  return liveGroups.map((group) => {
+    const local = localBySourceId.get(group.groupId)
+    return {
+      groupId: group.groupId,
+      name: group.name,
+      avatar: group.avatar ?? null,
+      totalMember: group.totalMember,
+      desc: group.desc,
+      creatorId: group.creatorId ?? null,
+      adminIds: group.adminIds ?? [],
+      channelGroupId: local?.id ?? null,
+      conversationId: local?.conversationId ?? null,
+      isAllowed: local?.isAllowed ?? null,
+      aiTriggerMode: local?.aiTriggerMode ?? null,
+    }
+  })
+}
+
+export async function syncZaloPersonalLiveGroups(
+  ref: AccountRef,
+): Promise<ZaloPersonalLiveGroupResource[]> {
+  const row = await integrationZaloPersonalService.findActiveById(ref)
+  const liveGroups = await runZaloCall(() =>
+    integrations.zaloPersonal.runAction("listGroups", {
+      auth: row.auth as ZaloPersonalAuthValue,
+    }),
+  )
+  const existing = await channelGroupService.listGroups({
+    workspaceId: ref.workspaceId,
+    inboxId: row.inboxId,
+    limit: 200,
+  })
+  const existingBySourceId = new Map(existing.map((g) => [g.sourceId, g]))
+  const now = new Date()
+
+  for (const live of liveGroups) {
+    const prior = existingBySourceId.get(live.groupId)
+    await channelGroupService.upsertGroupMetadata({
+      workspaceId: ref.workspaceId,
+      inboxId: row.inboxId,
+      channel: "zaloPersonal",
+      sourceId: live.groupId,
+      name: live.name || prior?.name || live.groupId,
+      avatar: live.avatar ?? null,
+      memberCount: live.totalMember,
+      isAllowed:
+        prior?.isAllowed ?? (row.groupReceiveMode === "allowlist" ? false : true),
+      lastSyncedAt: now,
+      metadata: {
+        ...(prior?.metadata ?? {}),
+        creatorId: live.creatorId ?? null,
+        adminIds: live.adminIds ?? [],
+      },
+    })
+  }
+
+  return await listZaloPersonalLiveGroups(ref)
 }

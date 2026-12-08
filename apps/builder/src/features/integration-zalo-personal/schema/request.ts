@@ -1,3 +1,7 @@
+import {
+  groupAiTriggerModes,
+  groupReceiveModes,
+} from "@chatbotx.io/database/partials"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
 
@@ -94,3 +98,22 @@ export const zaloPersonalStartQrLoginRequest = z.object({
       "Re-scan this account (id from `zaloPersonal.list`): the login goes through the account's own proxy. Leave out to connect a new account.",
     ),
 })
+
+export const zaloPersonalUpdateGroupSettingsRequest =
+  zaloPersonalAccountIdRequest.extend({
+    groupReceiveMode: groupReceiveModes
+      .optional()
+      .describe(
+        "Which Zalo groups create conversations: `all`, `allowlist`, or `off`.",
+      ),
+    groupAiTriggerMode: groupAiTriggerModes
+      .optional()
+      .describe(
+        "Default automation/AI trigger policy in groups: `mention_or_prefix`, `all`, or `off`.",
+      ),
+    groupAiTriggerPrefixes: z
+      .array(z.string().trim().min(1).max(32))
+      .max(20)
+      .optional()
+      .describe("Default command prefixes in groups (e.g. `[\"/ai\", \"/bot\", \"!bot\"]`)."),
+  })

@@ -1,4 +1,5 @@
 import { messageService } from "@chatbotx.io/business"
+import { notFoundException } from "@chatbotx.io/business/errors"
 import type {
   ContactInboxModel,
   ConversationModel,
@@ -7,6 +8,70 @@ import type {
 import type { EditedTranslation } from "./create-translated-outgoing"
 
 type CreateOutgoingArgs = Parameters<typeof messageService.createOutgoing>[0]
+
+type GroupMentionInput = {
+  uid: string
+  pos: number
+  len: number
+  type?: number
+}
+
+async function resolveGroupContentAttributes(props: {
+  workspaceId: string
+  conversationId: string
+  mentions?: GroupMentionInput[]
+  quoteMessageId?: string
+  quoteMessageCreatedAt?: Date
+  isPrivateReply?: boolean
+}): Promise<Record<string, unknown> | undefined> {
+  const attrs: Record<string, unknown> = {}
+
+  if (props.mentions && props.mentions.length > 0) {
+    attrs.mentions = props.mentions
+  }
+
+  if (props.quoteMessageId) {
+    const quoted = props.quoteMessageCreatedAt
+      ? await messageService.findByIdWithUrls({
+          workspaceId: props.workspaceId,
+          id: props.quoteMessageId,
+          createdAt: props.quoteMessageCreatedAt,
+        })
+      : await messageService.findForContact({
+          messageId: props.quoteMessageId,
+          conversationId: props.conversationId,
+          workspaceId: props.workspaceId,
+        })
+    if (quoted.conversationId !== props.conversationId) {
+      throw notFoundException("Quoted message not found")
+    }
+    const quotedAttrs =
+      quoted.contentAttributes && typeof quoted.contentAttributes === "object"
+        ? (quoted.contentAttributes as {
+            groupSender?: { externalUserId?: string; displayName?: string }
+          })
+        : null
+    attrs.quote = {
+      msgId: quoted.sourceId ?? quoted.id,
+      ...(quotedAttrs?.groupSender?.externalUserId
+        ? { senderId: quotedAttrs.groupSender.externalUserId }
+        : {}),
+      ...(quotedAttrs?.groupSender?.displayName
+        ? { senderName: quotedAttrs.groupSender.displayName }
+        : {}),
+      ...(quoted.text ? { text: quoted.text } : {}),
+      ts: quoted.createdAt.getTime(),
+    }
+  }
+
+  if (Object.keys(attrs).length === 0) {
+    return undefined
+  }
+  if (props.isPrivateReply) {
+    attrs.isPrivateReply = true
+  }
+  return attrs
+}
 
 /**
  * The one place an Inbox/API send decides whether translation is involved.
@@ -19,6 +84,10 @@ export async function sendOutgoing<
   TInput extends {
     translate?: boolean
     editedTranslation?: EditedTranslation
+    mentions?: GroupMentionInput[]
+    quoteMessageId?: string
+    quoteMessageCreatedAt?: Date
+    isPrivateReply?: boolean
   },
 >(props: {
   workspaceId: string
@@ -36,7 +105,25 @@ export async function sendOutgoing<
     input: props.input as { flowId?: string; nodeId?: string },
   })
 
-  const { translate, editedTranslation, ...input } = props.input
+  const {
+    translate,
+    editedTranslation,
+    mentions,
+    quoteMessageId,
+    quoteMessageCreatedAt,
+    ...restInput
+  } = props.input
+  const groupContentAttributes = await resolveGroupContentAttributes({
+    workspaceId: props.workspaceId,
+    conversationId: props.conversation.id,
+    mentions,
+    quoteMessageId,
+    quoteMessageCreatedAt,
+    isPrivateReply: restInput.isPrivateReply,
+  })
+  const input = groupContentAttributes
+    ? { ...restInput, contentAttributes: groupContentAttributes }
+    : restInput
   const base = {
     conversation: props.conversation,
     contactInbox: props.contactInbox,

@@ -32,6 +32,7 @@ import { userColumnsWithoutSecrets } from "@chatbotx.io/database/repositories/us
 import { conversationModel, inboxModel } from "@chatbotx.io/database/schema"
 import type {
   AttachmentModel,
+  ChannelGroupModel,
   ContactCustomFieldModel,
   ContactInboxModel,
   ContactModel,
@@ -143,6 +144,7 @@ type ConversationRelationMap = {
   assignedUser: UserModel | null
   assignedInboxTeam: InboxTeamModel | null
   conversationParticipants: ConversationParticipantPreview[]
+  group: ChannelGroupModel | null
   messages: MessageModel[]
   attachments: AttachmentModel[]
 }
@@ -166,6 +168,7 @@ export type ConversationWithFullRelations = ConversationModel & {
   assignedUser: UserModel | null
   assignedInboxTeam: InboxTeamModel | null
   conversationParticipants: ConversationParticipantPreview[]
+  group?: ChannelGroupModel | null
 }
 
 // ─── Service ───────────────────────────────────────────────────────────────────
@@ -990,6 +993,7 @@ class ConversationService extends BaseService {
         assignedUser: { columns: userColumnsWithoutSecrets },
         assignedInboxTeam: true,
         conversationParticipants: recentParticipantsRelation,
+        group: true,
       },
     })
     return result as ConversationWithFullRelations | undefined

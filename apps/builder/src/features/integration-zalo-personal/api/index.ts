@@ -8,11 +8,14 @@ import {
   getZaloPersonalHistorySync,
   getZaloPersonalQrLogin,
   listZaloPersonalAccounts,
+  listZaloPersonalLiveGroups,
   reconnectZaloPersonalAccount,
   setZaloPersonalHistorySync,
   setZaloPersonalProxy,
   startZaloPersonalQrLogin,
+  syncZaloPersonalLiveGroups,
   testZaloPersonalProxy,
+  updateZaloPersonalGroupSettings,
 } from "../lib/manage-zalo-personal"
 import {
   zaloPersonalAccountIdRequest,
@@ -21,10 +24,12 @@ import {
   zaloPersonalSetProxyRequest,
   zaloPersonalStartQrLoginRequest,
   zaloPersonalTestProxyRequest,
+  zaloPersonalUpdateGroupSettingsRequest,
 } from "../schema/request"
 import {
   zaloPersonalAccountResource,
   zaloPersonalHistorySyncResource,
+  zaloPersonalLiveGroupResource,
   zaloPersonalProxyTestResource,
   zaloPersonalQrLoginResource,
 } from "../schema/resource"
@@ -199,5 +204,63 @@ export const zaloPersonalAPI = {
         enabled: input.enabled,
         aiReadsSyncedHistory: input.aiReadsSyncedHistory,
       })
+    }),
+
+  updateGroupSettings: authorizedAPI
+    .route({
+      method: "PATCH",
+      path: "/workspaces/{workspaceId}/zalo-personal/{id}/group-settings",
+      summary: "Update Zalo personal group settings",
+      tags: ["Zalo personal"],
+    })
+    .input(workspaceRequest.merge(zaloPersonalUpdateGroupSettingsRequest))
+    .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)
+    .output(zaloPersonalAccountResource)
+    .handler(async ({ input }) => {
+      await assertWorkspaceSuperAdmin(input.workspaceId)
+      return await updateZaloPersonalGroupSettings({
+        workspaceId: input.workspaceId,
+        id: input.id,
+        groupReceiveMode: input.groupReceiveMode,
+        groupAiTriggerMode: input.groupAiTriggerMode,
+        groupAiTriggerPrefixes: input.groupAiTriggerPrefixes,
+      })
+    }),
+
+  listLiveGroups: authorizedAPI
+    .route({
+      method: "GET",
+      path: "/workspaces/{workspaceId}/zalo-personal/{id}/groups",
+      summary: "List live Zalo groups for account",
+      tags: ["Zalo personal"],
+    })
+    .input(workspaceRequest.merge(zaloPersonalAccountIdRequest))
+    .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)
+    .output(z.object({ data: z.array(zaloPersonalLiveGroupResource) }))
+    .handler(async ({ input }) => ({
+      data: await listZaloPersonalLiveGroups({
+        workspaceId: input.workspaceId,
+        id: input.id,
+      }),
+    })),
+
+  syncLiveGroups: authorizedAPI
+    .route({
+      method: "POST",
+      path: "/workspaces/{workspaceId}/zalo-personal/{id}/groups/sync",
+      summary: "Sync live Zalo groups into workspace",
+      tags: ["Zalo personal"],
+    })
+    .input(workspaceRequest.merge(zaloPersonalAccountIdRequest))
+    .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)
+    .output(z.object({ data: z.array(zaloPersonalLiveGroupResource) }))
+    .handler(async ({ input }) => {
+      await assertWorkspaceSuperAdmin(input.workspaceId)
+      return {
+        data: await syncZaloPersonalLiveGroups({
+          workspaceId: input.workspaceId,
+          id: input.id,
+        }),
+      }
     }),
 }

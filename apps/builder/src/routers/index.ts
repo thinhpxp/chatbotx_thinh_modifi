@@ -72,6 +72,11 @@ export const router = {
       default: m.conversationsAPI,
     })),
   ),
+  channelGroupsAPI: lazy(() =>
+    import("@/features/channel-groups/api").then((m) => ({
+      default: m.channelGroupsAPI,
+    })),
+  ),
   miniAppsAPI: lazy(() =>
     import("@/features/mini-apps/api").then((m) => ({
       default: m.miniAppsAPI,

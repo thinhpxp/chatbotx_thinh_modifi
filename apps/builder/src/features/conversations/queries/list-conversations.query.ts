@@ -15,6 +15,7 @@ import {
 import type { ContactTagPreview } from "@chatbotx.io/database/repositories/tag"
 import { userColumnsWithoutSecrets } from "@chatbotx.io/database/repositories/user-columns"
 import type {
+  ChannelGroupModel,
   ContactInboxOperationalModel,
   InboxModel,
 } from "@chatbotx.io/database/types"
@@ -119,6 +120,22 @@ const mapCompactConversationContactInboxes = (
       channel: contactInbox.inbox.channel,
     },
   }))
+
+const mapConversationGroup = (group: ChannelGroupModel | null | undefined) => {
+  if (!group) {
+    return null
+  }
+  return {
+    id: group.id,
+    sourceId: group.sourceId,
+    name: group.name,
+    avatar: group.avatar ?? null,
+    memberCount: group.memberCount,
+    aiTriggerMode: group.aiTriggerMode,
+    aiTriggerPrefixes: group.aiTriggerPrefixes ?? null,
+    isAllowed: group.isAllowed,
+  }
+}
 
 /** Replaces the raw relation with the public `recentParticipants` shape. */
 const withRecentParticipants = <
@@ -255,6 +272,7 @@ export async function listConversations(
       assignedUser: { columns: userColumnsWithoutSecrets },
       assignedInboxTeam: true,
       conversationParticipants: recentParticipantsRelation,
+      group: true,
     },
   })
 
@@ -334,6 +352,7 @@ export async function listConversations(
             ),
             assignedUser: c.assignedUser ?? null,
             assignedInboxTeam: c.assignedInboxTeam ?? null,
+            group: mapConversationGroup(c.group),
             messages: lastMessage ? [lastMessage] : [],
           }
         }),
@@ -355,6 +374,7 @@ export async function listConversations(
           ),
           assignedUser: c.assignedUser ?? null,
           assignedInboxTeam: c.assignedInboxTeam ?? null,
+          group: mapConversationGroup(c.group),
           messages: lastMessage ? [lastMessage] : [],
         }
       }),
@@ -408,6 +428,7 @@ export const findConversation = async (
         conversation.contactInboxes,
         conversation.sourceId,
       ),
+      group: mapConversationGroup(conversation.group),
       messages: lastMessages.length > 0 ? [lastMessages[0]] : [],
     },
   }

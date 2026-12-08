@@ -16,6 +16,7 @@ export const listConversationsRequest = z.object({
   status: z.array(conversationStatuses).optional(),
   keyword: z.string().max(200).optional(),
   botEnabled: z.boolean().nullish(),
+  kind: z.enum(["all", "dm", "group"]).optional(),
   tags: z.array(conversationStatuses).optional(),
   contactFilter: contactFilterRequest.shape.contactFilter.optional(),
   ...cursorPaginationRequest.shape,

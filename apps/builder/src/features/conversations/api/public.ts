@@ -113,6 +113,12 @@ const listConversationsQueryRequest = z.object({
       return val
     }, z.boolean().nullish())
     .describe("Restrict to conversations with the bot enabled or disabled."),
+  kind: z
+    .enum(["all", "dm", "group"])
+    .optional()
+    .describe(
+      "Filter by conversation kind: `all` (default), `dm` (1:1 conversations only), or `group` (group chats only).",
+    ),
   tags: jsonQueryParam(
     z
       .array(conversationStatuses)

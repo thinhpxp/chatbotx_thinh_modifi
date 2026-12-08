@@ -4,6 +4,7 @@ import {
   possibleErrorsOnFindingResource,
   possibleErrorsOnListingResource,
   possibleErrorsOnMutatingResource,
+  possibleErrorsOnReadingZaloPersonalResource,
   possibleErrorsOnSettingZaloPersonalHistorySync,
   possibleErrorsOnSettingZaloPersonalProxy,
   possibleErrorsOnStartingZaloPersonalQrLogin,
@@ -19,12 +20,15 @@ import {
   getZaloPersonalHistorySync,
   getZaloPersonalQrLogin,
   listZaloPersonalAccounts,
+  listZaloPersonalLiveGroups,
   reconnectZaloPersonalAccount,
   sendZaloPersonalFriendRequest,
   setZaloPersonalHistorySync,
   setZaloPersonalProxy,
   startZaloPersonalQrLogin,
+  syncZaloPersonalLiveGroups,
   testZaloPersonalProxy,
+  updateZaloPersonalGroupSettings,
 } from "../lib/manage-zalo-personal"
 import {
   zaloPersonalAccountIdRequest,
@@ -35,11 +39,13 @@ import {
   zaloPersonalSetProxyRequest,
   zaloPersonalStartQrLoginRequest,
   zaloPersonalTestProxyRequest,
+  zaloPersonalUpdateGroupSettingsRequest,
 } from "../schema/request"
 import {
   zaloPersonalAccountResource,
   zaloPersonalFoundUserResource,
   zaloPersonalHistorySyncResource,
+  zaloPersonalLiveGroupResource,
   zaloPersonalProxyTestResource,
   zaloPersonalQrLoginResource,
 } from "../schema/resource"
@@ -299,4 +305,64 @@ export const zaloPersonalPublicRouter = {
         aiReadsSyncedHistory: input.aiReadsSyncedHistory,
       }),
     ),
+
+  updateGroupSettings: workspaceTokenAuthAPI
+    .route({
+      method: "PATCH",
+      path: "/v1/zalo-personal/{id}/group-settings",
+      summary: "Update Zalo personal group settings",
+      description:
+        "Configures whether this personal Zalo account accepts messages from groups (`all`, `allowlist`, or `off`), its default group AI/keyword trigger mode (`mention_or_prefix`, `all`, `off`), and its command prefixes.",
+      tags: ["Channels"],
+    })
+    .input(zaloPersonalUpdateGroupSettingsRequest)
+    .output(zaloPersonalAccountResource)
+    .errors(possibleErrorsOnMutatingResource)
+    .handler(({ context, input }) =>
+      updateZaloPersonalGroupSettings({
+        workspaceId: context.workspace.id,
+        id: input.id,
+        groupReceiveMode: input.groupReceiveMode,
+        groupAiTriggerMode: input.groupAiTriggerMode,
+        groupAiTriggerPrefixes: input.groupAiTriggerPrefixes,
+      }),
+    ),
+
+  listLiveGroups: workspaceTokenAuthAPI
+    .route({
+      method: "GET",
+      path: "/v1/zalo-personal/{id}/groups",
+      summary: "List live Zalo groups for account",
+      description:
+        "Fetches the active Zalo groups joined by this personal account directly from Zalo and merges them with local `channelGroups` settings.",
+      tags: ["Channels"],
+    })
+    .input(zaloPersonalAccountIdRequest)
+    .output(z.object({ data: z.array(zaloPersonalLiveGroupResource) }))
+    .errors(possibleErrorsOnReadingZaloPersonalResource)
+    .handler(async ({ context, input }) => ({
+      data: await listZaloPersonalLiveGroups({
+        workspaceId: context.workspace.id,
+        id: input.id,
+      }),
+    })),
+
+  syncLiveGroups: workspaceTokenAuthAPI
+    .route({
+      method: "POST",
+      path: "/v1/zalo-personal/{id}/groups/sync",
+      summary: "Sync live Zalo groups into workspace",
+      description:
+        "Fetches groups joined by this personal Zalo account and upserts them into local `channelGroups` so allowlist and per-group AI settings can be managed immediately.",
+      tags: ["Channels"],
+    })
+    .input(zaloPersonalAccountIdRequest)
+    .output(z.object({ data: z.array(zaloPersonalLiveGroupResource) }))
+    .errors(possibleErrorsOnZaloPersonalRequest)
+    .handler(async ({ context, input }) => ({
+      data: await syncZaloPersonalLiveGroups({
+        workspaceId: context.workspace.id,
+        id: input.id,
+      }),
+    })),
 }

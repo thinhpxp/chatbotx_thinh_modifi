@@ -16,6 +16,7 @@ import {
   capabilitiesPublicRouter,
   schemasPublicRouter,
 } from "@/features/capabilities/api/public"
+import { channelGroupsPublicRouter } from "@/features/channel-groups/api/public"
 import {
   channelIntegrationsPublicRouter,
   createCapiRoutes,
@@ -212,6 +213,7 @@ export const publicRouter = {
   googleAds: googleAdsPublicRouter,
   igComments: igCommentsPublicRouter,
   igStories: igStoriesPublicRouter,
+  channelGroups: channelGroupsPublicRouter,
   channelIntegrations: channelIntegrationsPublicRouter,
   conversionDestinations: conversionDestinationsPublicRouter,
   conversionSettings: conversionSettingsPublicRouter,

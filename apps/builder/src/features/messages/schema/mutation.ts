@@ -168,6 +168,33 @@ export const createMessageRequest = z
         .date()
         .optional()
         .describe("Creation timestamp of the message this one replies to."),
+      mentions: z
+        .array(
+          z.object({
+            uid: z.string().min(1).describe("Platform user id to mention."),
+            pos: z
+              .number()
+              .int()
+              .nonnegative()
+              .describe("0-based UTF-16 offset of the @mention in `text`."),
+            len: z
+              .number()
+              .int()
+              .positive()
+              .describe("UTF-16 character length of the @mention (including `@`)."),
+            type: z.number().int().optional(),
+          }),
+        )
+        .max(50)
+        .optional()
+        .describe("Optional @mention spans inside `text` for group conversations."),
+      quoteMessageId: zodBigintAsString()
+        .optional()
+        .describe("Optional message id in this conversation to quote-reply on channels supporting group quotes (e.g. Zalo personal)."),
+      quoteMessageCreatedAt: z.coerce
+        .date()
+        .optional()
+        .describe("Optional creation timestamp of the quoted message (speeds up sharded lookup)."),
       // When true, the outgoing comment is sent as a comment-anchored private
       // reply DM instead of a public comment reply.
       isPrivateReply: z
