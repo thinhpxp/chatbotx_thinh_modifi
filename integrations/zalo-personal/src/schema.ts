@@ -131,6 +131,25 @@ export type ZaloPersonalFoundUser = {
   avatar: string | null
 }
 
+/** Basic Zalo group info returned by `getGroupInfo`. */
+export type ZaloPersonalGroupInfo = {
+  groupId: string
+  name: string
+  avatar: string | null
+  memberCount: number
+  creatorId: string | null
+  adminIds: string[]
+  memberIds: string[]
+}
+
+/** A Zalo group member profile returned by `getGroupMembersInfo`. */
+export type ZaloPersonalGroupMemberInfo = {
+  uid: string
+  displayName: string
+  zaloName: string | null
+  avatar: string | null
+}
+
 export type ZaloPersonalActions = {
   /** Looks a phone number up on Zalo; `null` when no account uses it. */
   findUserByPhone: (props: {
@@ -149,5 +168,18 @@ export type ZaloPersonalActions = {
     displayName: string
     avatar: string | null
     phoneNumber: string | null
+  }>
+  /** Lists all joined groups with basic metadata (name, avatar, memberCount). */
+  listGroups: (props: {
+    auth: ZaloPersonalAuthValue
+  }) => Promise<ZaloPersonalGroupInfo[]>
+  /** Reads a group's info and optional member profiles. */
+  getGroupDetails: (props: {
+    auth: ZaloPersonalAuthValue
+    groupId: string
+    memberIds?: string[]
+  }) => Promise<{
+    group: ZaloPersonalGroupInfo | null
+    members: ZaloPersonalGroupMemberInfo[]
   }>
 }

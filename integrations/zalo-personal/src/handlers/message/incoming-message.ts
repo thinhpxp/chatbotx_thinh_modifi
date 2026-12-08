@@ -22,6 +22,7 @@ import {
 import { logger } from "../../lib/logger"
 import { isJxlUrl, toJpgUrl } from "../../lib/media-url"
 import { ownSendKey } from "../../lib/own-sends"
+import { buildZaloGroupSourceId } from "../../lib/thread-target"
 import {
   type ZaloPersonalAuthValue,
   type ZaloPersonalMessagePayload,
@@ -469,14 +470,40 @@ export const receiveMessage: MessageHandlers<ZaloPersonalAuthValue>["receiveMess
     if (payload.fromSelf && (await isOwnSendEcho(ctx, payload.msgId))) {
       return null
     }
-    const message = await toIncomingMessage(ctx, payload)
+    const baseMessage = await toIncomingMessage(ctx, payload)
+    const isGroup = payload.threadType === "group"
+    const groupAttrs = isGroup
+      ? {
+          ...(payload.mentions?.length ? { mentions: payload.mentions } : {}),
+          ...(payload.quote ? { quote: payload.quote } : {}),
+          zaloGroupSender: {
+            uid: payload.senderId ?? payload.threadId,
+            name: payload.senderName ?? null,
+          },
+        }
+      : null
+    const message: IncomingMessage = groupAttrs
+      ? {
+          ...baseMessage,
+          contentAttributes: {
+            ...(baseMessage.contentAttributes &&
+            typeof baseMessage.contentAttributes === "object"
+              ? baseMessage.contentAttributes
+              : {}),
+            ...groupAttrs,
+          },
+        }
+      : baseMessage
     return {
       message,
       contact: {
-        sourceId: payload.threadId,
-        // The sender name of the owner's own message is the owner's, not the
-        // contact's; the profile lookup fills the contact's name then.
-        ...(!payload.fromSelf && payload.senderName
+        sourceId: isGroup
+          ? buildZaloGroupSourceId(payload.threadId)
+          : payload.threadId,
+        // Group conversations keep group profile on the anchor; individual names
+        // stay on `zaloGroupSender` / `ChannelGroupMember`. For 1:1, the sender
+        // name of the owner's own message is the owner's, not the contact's.
+        ...(!isGroup && !payload.fromSelf && payload.senderName
           ? { firstName: payload.senderName }
           : {}),
       },

@@ -1,5 +1,9 @@
 import { ChannelError, ChannelErrorCategory } from "@chatbotx.io/sdk"
-import { fetchZaloProfile } from "./handlers/contact"
+import {
+  fetchZaloGroupInfo,
+  fetchZaloGroupMembers,
+  fetchZaloProfile,
+} from "./handlers/contact"
 import { withZaloApi } from "./lib/with-api"
 import type { ZaloPersonalActions } from "./schema"
 
@@ -76,8 +80,65 @@ const verifySession: ZaloPersonalActions["verifySession"] = async ({ auth }) =>
     }
   })
 
+const GROUP_INFO_BATCH = 50
+
+const listGroups: ZaloPersonalActions["listGroups"] = async ({ auth }) =>
+  await withZaloApi({ auth }, async (api) => {
+    const allGroups = await api.getAllGroups()
+    const groupIds = Object.keys(allGroups?.gridVerMap ?? {})
+    if (groupIds.length === 0) {
+      return []
+    }
+    const groups: ZaloPersonalActions["listGroups"] extends (
+      ...args: never[]
+    ) => Promise<infer R>
+      ? R
+      : never = []
+    for (let start = 0; start < groupIds.length; start += GROUP_INFO_BATCH) {
+      const batch = groupIds.slice(start, start + GROUP_INFO_BATCH)
+      const info = await api.getGroupInfo(batch)
+      const infoMap = info?.gridInfoMap ?? {}
+      for (const groupId of batch) {
+        const raw = infoMap[groupId]
+        if (!raw) {
+          continue
+        }
+        const memberIds = Array.isArray(raw.memVerList)
+          ? raw.memVerList
+              .map((entry) => String(entry).split("_")[0] ?? "")
+              .filter(Boolean)
+          : []
+        groups.push({
+          groupId: String(raw.groupId || groupId),
+          name: raw.name?.trim() || groupId,
+          avatar: raw.fullAvt?.trim() || raw.avt?.trim() || null,
+          memberCount: raw.totalMember ?? memberIds.length,
+          creatorId: raw.creatorId ? String(raw.creatorId) : null,
+          adminIds: Array.isArray(raw.adminIds) ? raw.adminIds.map(String) : [],
+          memberIds,
+        })
+      }
+    }
+    return groups
+  })
+
+const getGroupDetails: ZaloPersonalActions["getGroupDetails"] = async ({
+  auth,
+  groupId,
+  memberIds,
+}) =>
+  await withZaloApi({ auth }, async (api) => {
+    const group = (await fetchZaloGroupInfo(api, groupId)) ?? null
+    const idsToFetch = memberIds?.length ? memberIds : (group?.memberIds ?? [])
+    const members =
+      idsToFetch.length > 0 ? await fetchZaloGroupMembers(api, idsToFetch) : []
+    return { group, members }
+  })
+
 export const zaloPersonalActions: ZaloPersonalActions = {
   findUserByPhone,
   sendFriendRequest,
   verifySession,
+  listGroups,
+  getGroupDetails,
 }

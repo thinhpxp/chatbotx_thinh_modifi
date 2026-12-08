@@ -6,13 +6,14 @@ import {
   type MessageHandlers,
   type OutgoingAttachment,
 } from "@chatbotx.io/sdk"
-import { type AttachmentSource, ThreadType } from "zca-js"
+import { type AttachmentSource, type Mention, type SendMessageQuote, ThreadType } from "zca-js"
 import { toZaloPersonalChannelError } from "../../lib/error-mapper"
 import {
   loadOutgoingAttachment,
   type OutgoingMediaKind,
 } from "../../lib/outgoing-media"
 import { OWN_SEND_TTL_SECONDS, ownSendKey } from "../../lib/own-sends"
+import { parseZaloThreadTarget } from "../../lib/thread-target"
 import { withUploadRelay } from "../../lib/upload-relay"
 import { withZaloApi } from "../../lib/with-api"
 import type { ZaloPersonalAuthValue } from "../../schema"
@@ -79,6 +80,74 @@ const requireThreadId = (sourceId: string | null | undefined): string => {
 type SendPlan = {
   text: string[]
   attachments: { url: string; kind: OutgoingMediaKind }[]
+  mentions?: Mention[]
+  quote?: SendMessageQuote
+}
+
+const toZaloMentions = (
+  contentAttributes: Record<string, unknown> | null | undefined,
+): Mention[] | undefined => {
+  const raw = contentAttributes?.mentions
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return undefined
+  }
+  const items: Mention[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== "object") {
+      continue
+    }
+    const candidate = item as Record<string, unknown>
+    const uid = typeof candidate.uid === "string" ? candidate.uid : ""
+    const pos = typeof candidate.pos === "number" ? candidate.pos : -1
+    const len = typeof candidate.len === "number" ? candidate.len : -1
+    if (!uid || pos < 0 || len <= 0) {
+      continue
+    }
+    items.push({ pos: Math.trunc(pos), uid, len: Math.trunc(len) })
+  }
+  return items.length > 0 ? items : undefined
+}
+
+const toZaloQuote = (
+  contentAttributes: Record<string, unknown> | null | undefined,
+): SendMessageQuote | undefined => {
+  const raw = contentAttributes?.quote
+  if (!raw || typeof raw !== "object") {
+    return undefined
+  }
+  const q = raw as Record<string, unknown>
+  const msgId = typeof q.msgId === "string" ? q.msgId : ""
+  const uidFrom = typeof q.senderId === "string" ? q.senderId : ""
+  if (!(msgId && uidFrom)) {
+    return undefined
+  }
+  const ts =
+    typeof q.ts === "number" || typeof q.ts === "string"
+      ? String(q.ts)
+      : String(Date.now())
+  return {
+    content: typeof q.text === "string" ? q.text : "",
+    msgType: "webchat",
+    propertyExt: undefined,
+    uidFrom,
+    msgId,
+    cliMsgId: typeof q.cliMsgId === "string" ? q.cliMsgId : msgId,
+    ts,
+    ttl: 0,
+  }
+}
+
+const filterMentionsForChunk = (
+  mentions: Mention[] | undefined,
+  textLength: number,
+): Mention[] | undefined => {
+  if (!mentions || mentions.length === 0) {
+    return undefined
+  }
+  const valid = mentions.filter(
+    (m) => m.pos >= 0 && m.pos + m.len <= textLength,
+  )
+  return valid.length > 0 ? valid : undefined
 }
 
 /** Images go out as albums of up to ten; everything else one per message. */
@@ -115,9 +184,10 @@ const groupAttachments = (
  */
 const sendPlan = async (
   ctx: Context<ZaloPersonalAuthValue>,
-  threadId: string,
+  sourceId: string,
   plan: SendPlan,
 ): Promise<string[]> => {
+  const { threadId, threadType } = parseZaloThreadTarget(sourceId)
   const loaded = await Promise.all(
     plan.attachments.map((item) => loadOutgoingAttachment(item.url, item.kind)),
   )
@@ -142,12 +212,28 @@ const sendPlan = async (
       await rememberOwnSends(ctx, ids)
     }
     try {
-      for (const text of plan.text) {
+      for (const [index, text] of plan.text.entries()) {
+        const isFirst = index === 0
+        const mentions =
+          isFirst && threadType === ThreadType.Group
+            ? filterMentionsForChunk(plan.mentions, text.length)
+            : undefined
+        const quote = isFirst ? plan.quote : undefined
         await record(
-          await api.sendMessage({ msg: text }, threadId, ThreadType.User),
+          await api.sendMessage(
+            {
+              msg: text,
+              ...(mentions ? { mentions } : {}),
+              ...(quote ? { quote } : {}),
+            },
+            threadId,
+            threadType,
+          ),
         )
       }
-      for (const attachments of groups) {
+      for (const [index, attachments] of groups.entries()) {
+        const quote =
+          plan.text.length === 0 && index === 0 ? plan.quote : undefined
         await record(
           await withUploadRelay({
             api,
@@ -155,9 +241,9 @@ const sendPlan = async (
             send: () =>
               // `msg: ""` is required: zca-js reads `msg.length` when attachments are set.
               api.sendMessage(
-                { msg: "", attachments },
+                { msg: "", attachments, ...(quote ? { quote } : {}) },
                 threadId,
-                ThreadType.User,
+                threadType,
               ),
           }),
         )
@@ -220,6 +306,7 @@ const kindOfAttachment = (
 export const sendMessage: MessageHandlers<ZaloPersonalAuthValue>["sendMessage"] =
   async ({ ctx, data: { contact, message } }) => {
     const threadId = requireThreadId(contact.sourceId)
+    const contentAttrs = message.contentAttributes ?? undefined
     const messageIds = await sendPlan(ctx, threadId, {
       text: message.text ? splitText(message.text) : [],
       attachments: (message.attachments ?? [])
@@ -228,6 +315,8 @@ export const sendMessage: MessageHandlers<ZaloPersonalAuthValue>["sendMessage"] 
           url: attachment.url,
           kind: kindOfAttachment(attachment),
         })),
+      mentions: toZaloMentions(contentAttrs),
+      quote: toZaloQuote(contentAttrs),
     })
     return { messageIds, sentCount: messageIds.length }
   }

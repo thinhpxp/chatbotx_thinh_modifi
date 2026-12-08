@@ -1,7 +1,12 @@
 import type { ContactHandlers, IncomingContact } from "@chatbotx.io/sdk"
-import type { API } from "zca-js"
+import { type API, ThreadType } from "zca-js"
+import { parseZaloThreadTarget } from "../lib/thread-target"
 import { withZaloApi } from "../lib/with-api"
-import type { ZaloPersonalAuthValue } from "../schema"
+import type {
+  ZaloPersonalAuthValue,
+  ZaloPersonalGroupInfo,
+  ZaloPersonalGroupMemberInfo,
+} from "../schema"
 
 type ZaloProfile = {
   displayName?: string
@@ -56,10 +61,71 @@ const toIncomingContact = (
   }
 }
 
+export const fetchZaloGroupInfo = async (
+  api: API,
+  groupId: string,
+): Promise<ZaloPersonalGroupInfo | undefined> => {
+  const response = await api.getGroupInfo(groupId)
+  const raw = response?.gridInfoMap?.[groupId]
+  if (!raw) {
+    return undefined
+  }
+  const memberIds = Array.isArray(raw.memVerList)
+    ? raw.memVerList.map((entry) => String(entry).split("_")[0] ?? "").filter(Boolean)
+    : []
+  return {
+    groupId: String(raw.groupId || groupId),
+    name: nonEmpty(raw.name) ?? groupId,
+    avatar: nonEmpty(raw.fullAvt) ?? nonEmpty(raw.avt) ?? null,
+    memberCount: raw.totalMember ?? memberIds.length,
+    creatorId: raw.creatorId ? String(raw.creatorId) : null,
+    adminIds: Array.isArray(raw.adminIds) ? raw.adminIds.map(String) : [],
+    memberIds,
+  }
+}
+
+export const fetchZaloGroupMembers = async (
+  api: API,
+  memberIds: string[],
+): Promise<ZaloPersonalGroupMemberInfo[]> => {
+  const unique = [...new Set(memberIds.filter(Boolean))]
+  const members: ZaloPersonalGroupMemberInfo[] = []
+  for (let start = 0; start < unique.length; start += PROFILE_BATCH) {
+    const batch = unique.slice(start, start + PROFILE_BATCH)
+    const response = await api.getGroupMembersInfo(batch)
+    const profiles = response?.profiles ?? {}
+    for (const uid of batch) {
+      const profile = profiles[uid]
+      if (!profile) {
+        continue
+      }
+      members.push({
+        uid: String(profile.id || uid),
+        displayName:
+          nonEmpty(profile.displayName) ?? nonEmpty(profile.zaloName) ?? uid,
+        zaloName: nonEmpty(profile.zaloName) ?? null,
+        avatar: nonEmpty(profile.avatar) ?? null,
+      })
+    }
+  }
+  return members
+}
+
 const getProfile: ContactHandlers<ZaloPersonalAuthValue>["getProfile"] =
   async ({ ctx, data: { sourceId } }) => {
+    const { threadId, threadType } = parseZaloThreadTarget(sourceId)
+    if (threadType === ThreadType.Group) {
+      const group = await withZaloApi(ctx, (api) =>
+        fetchZaloGroupInfo(api, threadId),
+      )
+      return {
+        sourceId,
+        ...(group?.name ? { firstName: group.name } : {}),
+        ...(group?.avatar ? { avatar: group.avatar } : {}),
+      }
+    }
     const profile = await withZaloApi(ctx, (api) =>
-      fetchZaloProfile(api, sourceId),
+      fetchZaloProfile(api, threadId),
     )
     return toIncomingContact(sourceId, profile)
   }
@@ -93,8 +159,15 @@ export const fetchZaloPersonalContacts = async (
 
 const getContactProfilePicUrl: ContactHandlers<ZaloPersonalAuthValue>["getContactProfilePicUrl"] =
   async ({ ctx, data: { sourceId } }) => {
+    const { threadId, threadType } = parseZaloThreadTarget(sourceId)
+    if (threadType === ThreadType.Group) {
+      const group = await withZaloApi(ctx, (api) =>
+        fetchZaloGroupInfo(api, threadId),
+      )
+      return group?.avatar ?? null
+    }
     const profile = await withZaloApi(ctx, (api) =>
-      fetchZaloProfile(api, sourceId),
+      fetchZaloProfile(api, threadId),
     )
     return nonEmpty(profile?.avatar) ?? null
   }
