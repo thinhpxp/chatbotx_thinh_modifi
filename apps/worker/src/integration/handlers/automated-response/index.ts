@@ -3,7 +3,7 @@ import {
   MAX_CONVERSATION_HISTORY,
   systemFunctionNames,
 } from "@chatbotx.io/ai"
-import { aiContextService } from "@chatbotx.io/ai/server"
+import { aiContextService, formatGroupHistoryText } from "@chatbotx.io/ai/server"
 import { automatedResponseService } from "@chatbotx.io/automated-response"
 import {
   aiAgentService,
@@ -35,6 +35,10 @@ import { detectConversationAndContactInbox } from "../../../lib/db"
 import { logger } from "../../../lib/logger"
 import { TRIGGER_MESSAGE_LOOKBACK_MS } from "../shared/trigger-message"
 import { triggerDefaultReplyFlow } from "./default-reply"
+import {
+  buildGroupReplyAttributes,
+  evaluateGroupAutomationTrigger,
+} from "./group-trigger"
 import {
   runGlobalRouter,
   shouldRunGlobalRouterAfterAutomatedResponse,
@@ -129,6 +133,26 @@ export async function processAutomatedResponse(
     isSupportedDocumentMimeType(attachment.mimeType),
   )
 
+  const groupTrigger = await evaluateGroupAutomationTrigger({
+    conversation,
+    contactInbox,
+    triggerMessage,
+  })
+  if (!groupTrigger.allowed) {
+    logger.debug(
+      {
+        workspaceId: conversation.workspaceId,
+        conversationId: conversation.id,
+        groupId: conversation.groupId,
+        messageId,
+      },
+      "[automated-response] skipped group message (trigger condition not met)",
+    )
+    return
+  }
+
+  const effectiveText = groupTrigger.normalizedText ?? triggerMessage?.text
+
   const automatedResponseResult = await automatedResponseService.process({
     conversation,
     contactInbox,
@@ -145,13 +169,13 @@ export async function processAutomatedResponse(
   if (
     automatedResponseResult.status === "noMatch" &&
     triggerMessage?.senderType === "contact" &&
-    triggerMessage.text &&
+    effectiveText &&
     messageId &&
     (await replyWithMatchingProducts({
       conversation,
       contactInbox,
       messageId,
-      text: triggerMessage.text,
+      text: effectiveText,
     }))
   ) {
     return
@@ -170,7 +194,7 @@ export async function processAutomatedResponse(
       messageCreatedAt: triggerMessage.createdAt,
       messageId,
       senderType: triggerMessage.senderType,
-      text: triggerMessage.text,
+      text: effectiveText ?? triggerMessage.text,
       workspaceId: conversation.workspaceId,
       contactInbox,
       conversation,
@@ -293,9 +317,13 @@ export async function processAutomatedResponse(
         if (!role) {
           return []
         }
+        const formattedText =
+          role === "user"
+            ? formatGroupHistoryText(msg.text, msg.contentAttributes)
+            : msg.text
         return [
           {
-            message: { role, content: msg.text } as ModelMessage,
+            message: { role, content: formattedText } as ModelMessage,
             messageId: msg.id,
             createdAt: msg.createdAt.getTime(),
           },
@@ -379,6 +407,10 @@ export async function processAutomatedResponse(
             })
           : undefined,
         summary,
+        replyContentAttributes: buildGroupReplyAttributes(
+          conversation,
+          triggerMessage,
+        ),
         defaultReplyFlowId: workspace.defaultReply,
         defaultReplyFrequency,
         workspaceTimezone: workspace.timezone ?? undefined,

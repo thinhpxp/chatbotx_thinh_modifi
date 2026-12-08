@@ -23,6 +23,7 @@ type SendMessageOptions = {
   forceUrl?: boolean
   storagePath?: string
   metadata?: MetadataPayload
+  contentAttributes?: Record<string, unknown>
   isBulkBroadcast?: boolean
 }
 
@@ -56,6 +57,7 @@ async function enqueueChatMessage(
       ...data,
       conversation,
       metadata: options?.metadata,
+      contentAttributes: options?.contentAttributes,
       isBulkBroadcast: options?.isBulkBroadcast,
     },
   })

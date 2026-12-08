@@ -33,6 +33,30 @@ type DBConversationMessage = {
   text: string | null
   senderType: string
   createdAt: Date
+  contentAttributes?: Record<string, unknown> | null
+}
+
+/**
+ * Prefix an incoming group message with the participant's display name when
+ * `contentAttributes.groupSender` is present so AI conversation history keeps
+ * track of who spoke in multi-participant group threads.
+ */
+export function formatGroupHistoryText(
+  text: string,
+  contentAttributes?: Record<string, unknown> | null,
+): string {
+  const groupSender = contentAttributes?.groupSender
+  if (
+    groupSender &&
+    typeof groupSender === "object" &&
+    "displayName" in groupSender &&
+    typeof groupSender.displayName === "string" &&
+    groupSender.displayName.trim().length > 0
+  ) {
+    return `[${groupSender.displayName.trim()}]: ${text}`
+  }
+
+  return text
 }
 
 type ContextInputMessage = {
@@ -259,10 +283,15 @@ export const aiContextService = {
             ? aiMessageRoles.enum.user
             : aiMessageRoles.enum.assistant
 
+        const content =
+          role === aiMessageRoles.enum.user
+            ? formatGroupHistoryText(msg.text, msg.contentAttributes)
+            : msg.text
+
         const normalized = this.normalizeMessageForContext(
           {
             role,
-            content: msg.text,
+            content,
           },
           {
             messageId: msg.id,

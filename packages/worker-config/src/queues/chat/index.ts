@@ -156,6 +156,7 @@ export type ChatJobSendChatMessage = {
     quickReplies?: MessageButtonTemplate[]
     trackingContext?: BotResponseTrackingContext
     metadata?: MetadataPayload
+    contentAttributes?: Record<string, unknown>
     /** Marks an automatic bulk-broadcast delivery, including a flow's first prompt. */
     isBulkBroadcast?: boolean
     /**

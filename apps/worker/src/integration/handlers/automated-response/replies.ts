@@ -91,6 +91,7 @@ export type ReplyByAIProps = {
   fileOnlyTrigger: boolean
   allowedSystemFunctionIds?: string[]
   summary?: string
+  replyContentAttributes?: Record<string, unknown>
   /**
    * Allows a caller that is not the legacy default-agent path to retain its
    * own analytics origin all the way through streamed, rich and fallback
@@ -827,9 +828,12 @@ async function runAIReply(
       contactInbox: props.contactInbox,
       conversation,
     })
-    const completePrompt = adContextPrompt
-      ? [promptWithSummary, adContextPrompt].filter(Boolean).join("\n\n")
-      : promptWithSummary
+    const groupContextPrompt = conversation.groupId
+      ? "[Group chat context: Messages may be prefixed with [Sender Name]: to identify participants. Address the person who asked you and keep replies concise.]"
+      : null
+    const completePrompt = [promptWithSummary, adContextPrompt, groupContextPrompt]
+      .filter(Boolean)
+      .join("\n\n")
 
     const richModeEnabled =
       aiAgent.isRichResponse && Boolean(props.triggerMessageId)
@@ -951,12 +955,17 @@ async function runAIReply(
         if (directSendTracker.sent) {
           return
         }
+        let isFirstPart = true
         for (const part of parts) {
           await sendMessageAndWait(
             conversation.id,
             part,
             consumeTrackingContext(trackingContextRef),
+            isFirstPart && props.replyContentAttributes
+              ? { contentAttributes: props.replyContentAttributes }
+              : undefined,
           )
+          isFirstPart = false
         }
       },
       { sendParts: true },

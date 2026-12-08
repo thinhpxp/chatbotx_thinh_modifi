@@ -227,11 +227,12 @@ export async function resolveZaloPersonalGroupInbound(props: {
       leftAt: null,
     })
 
-    delete rawAttrs.zaloGroupSender
+    const { zaloGroupSender: _discardedSender, ...cleanAttrs } =
+      rawAttrs as Record<string, unknown>
     resolvedMessage = {
       ...incomingMessage,
       contentAttributes: {
-        ...rawAttrs,
+        ...cleanAttrs,
         groupSender: {
           memberId: member.id,
           externalUserId: member.externalUserId,

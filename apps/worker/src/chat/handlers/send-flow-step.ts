@@ -1410,6 +1410,7 @@ export const sendChatMessage = async (
     quickReplies,
     trackingContext,
     metadata,
+    contentAttributes,
     isBulkBroadcast,
     flowOrigin,
   } = props
@@ -1478,6 +1479,7 @@ export const sendChatMessage = async (
       sourceId: null,
       text: messageText,
       contentAttributes: {
+        ...(contentAttributes ?? {}),
         metadata,
         ...(flowOrigin
           ? { flowId: flowOrigin.flowId, stepId: flowOrigin.stepId }
