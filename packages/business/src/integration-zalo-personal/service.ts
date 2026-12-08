@@ -15,6 +15,8 @@ import {
   type ConnectionStatus,
   channelTypes,
   contactSources,
+  type GroupAiTriggerMode,
+  type GroupReceiveMode,
   integrationTypes,
 } from "@chatbotx.io/database/partials"
 import { connectionRepository } from "@chatbotx.io/database/repositories"
@@ -97,6 +99,9 @@ export type ZaloPersonalAccountWithStatus = Pick<
   | "phoneNumber"
   | "lastConnectedAt"
   | "createdAt"
+  | "groupReceiveMode"
+  | "groupAiTriggerMode"
+  | "groupAiTriggerPrefixes"
 > & {
   lastError: ZaloPersonalListenerError | null
   status: ConnectionStatus
@@ -193,6 +198,10 @@ class IntegrationZaloPersonalService extends BaseService {
         lastError: integrationZaloPersonalModel.lastError,
         lastConnectedAt: integrationZaloPersonalModel.lastConnectedAt,
         createdAt: integrationZaloPersonalModel.createdAt,
+        groupReceiveMode: integrationZaloPersonalModel.groupReceiveMode,
+        groupAiTriggerMode: integrationZaloPersonalModel.groupAiTriggerMode,
+        groupAiTriggerPrefixes:
+          integrationZaloPersonalModel.groupAiTriggerPrefixes,
         status: connectionModel.status,
         proxy: sql<ZaloPersonalEncryptedProxy | null>`${integrationZaloPersonalModel.auth} -> 'proxy'`,
       })
@@ -682,6 +691,45 @@ class IntegrationZaloPersonalService extends BaseService {
       }
       throw error
     }
+  }
+
+  /** Updates group-handling defaults for a connected personal Zalo account. */
+  async updateGroupSettings(props: {
+    workspaceId: string
+    integrationId: string
+    groupReceiveMode?: GroupReceiveMode
+    groupAiTriggerMode?: GroupAiTriggerMode
+    groupAiTriggerPrefixes?: string[]
+  }): Promise<ZaloPersonalAccountWithStatus> {
+    const patch: Partial<typeof integrationZaloPersonalModel.$inferInsert> = {
+      updatedAt: new Date(),
+    }
+    if (props.groupReceiveMode !== undefined) {
+      patch.groupReceiveMode = props.groupReceiveMode
+    }
+    if (props.groupAiTriggerMode !== undefined) {
+      patch.groupAiTriggerMode = props.groupAiTriggerMode
+    }
+    if (props.groupAiTriggerPrefixes !== undefined) {
+      patch.groupAiTriggerPrefixes = props.groupAiTriggerPrefixes
+    }
+    const [updated] = await db
+      .update(integrationZaloPersonalModel)
+      .set(patch)
+      .where(
+        and(
+          eq(integrationZaloPersonalModel.workspaceId, props.workspaceId),
+          eq(integrationZaloPersonalModel.id, props.integrationId),
+        ),
+      )
+      .returning({ id: integrationZaloPersonalModel.id })
+    if (!updated) {
+      throw notFoundException("Zalo personal account not found")
+    }
+    return await this.getWithStatus({
+      workspaceId: props.workspaceId,
+      id: updated.id,
+    })
   }
 
   /** Accounts per workspace, for limits and the settings list badge. */
