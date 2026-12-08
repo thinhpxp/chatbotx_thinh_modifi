@@ -20,6 +20,7 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 WORKDIR /app
 COPY --from=pre /app/out/json/ .
+COPY --from=pre /app/patches ./patches
 # COPY --from=pre /app/.env .env
 RUN pnpm install --frozen-lockfile
 

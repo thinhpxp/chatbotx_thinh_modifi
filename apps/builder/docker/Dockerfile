@@ -21,6 +21,7 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 WORKDIR /app
 COPY --from=pre /app/out/json/ .
+COPY --from=pre /app/patches ./patches
 # BuildKit cache mount for the pnpm store (PNPM_HOME=/pnpm → store at /pnpm/store).
 # Local to the build (and to BuildKit layer reuse) — deliberately NOT round-tripped
 # through the GitHub Actions cache: exporting/importing the multi-GB store cost far
