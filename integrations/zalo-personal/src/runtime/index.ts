@@ -8,7 +8,10 @@ export {
   type ZaloListenerHandle,
   type ZaloListenerHandlers,
 } from "./listener"
-export { toZaloPersonalPayload } from "./payload"
+export {
+  toZaloPersonalGroupEventPayload,
+  toZaloPersonalPayload,
+} from "./payload"
 export {
   createPhoneSyncClient,
   PHONE_SYNC_CONVERSATIONS_PER_REQUEST,

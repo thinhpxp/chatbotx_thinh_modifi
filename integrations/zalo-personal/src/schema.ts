@@ -46,26 +46,81 @@ export type ZaloPersonalSession = z.infer<typeof zaloPersonalSessionSchema>
 
 export type ZaloPersonalConfig = BaseConfig & { zaloUserId: string }
 
+export const zaloMentionSchema = z.object({
+  uid: z.string().min(1),
+  pos: z.number().int().nonnegative(),
+  len: z.number().int().nonnegative(),
+  type: z.union([z.literal(0), z.literal(1)]).optional(),
+})
+export type ZaloMentionPayload = z.infer<typeof zaloMentionSchema>
+
+export const zaloQuoteSchema = z.object({
+  msgId: z.string().min(1),
+  cliMsgId: z.string().nullish(),
+  senderId: z.string().nullish(),
+  senderName: z.string().nullish(),
+  text: z.string().nullish(),
+})
+export type ZaloQuotePayload = z.infer<typeof zaloQuoteSchema>
+
 /**
  * What the worker's listener puts on an `incomingMessage` job: a trimmed,
- * JSON-safe copy of one 1:1 Zalo message. `threadId` is always the OTHER
- * person's uid (the contact), for messages they sent and for messages the
- * account owner sent to them (`fromSelf`) alike.
+ * JSON-safe copy of one 1:1 or group Zalo message. For 1:1, `threadId` is the
+ * contact's uid. For group chats, `threadId` is the group id and `senderId` is
+ * the member who sent it (`ownUserId` when `fromSelf`).
  */
 export const zaloPersonalMessagePayloadSchema = z.object({
   kind: z.literal("message"),
+  threadType: z.enum(["user", "group"]).optional(),
   msgId: z.string().min(1),
   cliMsgId: z.string().nullish(),
   threadId: z.string().min(1),
+  senderId: z.string().min(1).nullish(),
   fromSelf: z.boolean(),
   senderName: z.string().nullish(),
   /** Epoch milliseconds, as Zalo reports them. */
   ts: z.number().int().nonnegative().nullish(),
   msgType: z.string(),
   content: z.union([z.string(), z.record(z.string(), z.unknown())]).nullish(),
+  mentions: z.array(zaloMentionSchema).optional(),
+  quote: zaloQuoteSchema.nullish(),
 })
 export type ZaloPersonalMessagePayload = z.infer<
   typeof zaloPersonalMessagePayloadSchema
+>
+
+export const zaloGroupEventTypes = z.enum([
+  "join",
+  "leave",
+  "remove_member",
+  "block_member",
+  "add_admin",
+  "remove_admin",
+  "update",
+  "update_avatar",
+])
+export type ZaloGroupEventTypeName = z.infer<typeof zaloGroupEventTypes>
+
+export const zaloPersonalGroupEventPayloadSchema = z.object({
+  kind: z.literal("groupEvent"),
+  groupId: z.string().min(1),
+  eventType: zaloGroupEventTypes,
+  actorId: z.string().nullish(),
+  groupName: z.string().nullish(),
+  avatar: z.string().nullish(),
+  ts: z.number().int().nonnegative().nullish(),
+  updateMembers: z
+    .array(
+      z.object({
+        uid: z.string().min(1),
+        displayName: z.string(),
+        avatar: z.string().nullish(),
+      }),
+    )
+    .optional(),
+})
+export type ZaloPersonalGroupEventPayload = z.infer<
+  typeof zaloPersonalGroupEventPayloadSchema
 >
 
 /** A Zalo user found by phone number. */

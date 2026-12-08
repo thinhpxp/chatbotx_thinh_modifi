@@ -18,11 +18,20 @@ export {
   uploadDoneKey,
   type ZaloUploadDone,
 } from "./lib/upload-relay"
+export {
+  zaloGroupEventTypes,
+  zaloPersonalGroupEventPayloadSchema,
+  zaloPersonalMessagePayloadSchema,
+} from "./schema"
 export type {
+  ZaloGroupEventTypeName,
+  ZaloMentionPayload,
   ZaloPersonalActions,
   ZaloPersonalAuthValue,
   ZaloPersonalConfig,
   ZaloPersonalFoundUser,
+  ZaloPersonalGroupEventPayload,
   ZaloPersonalMessagePayload,
   ZaloPersonalSession,
+  ZaloQuotePayload,
 } from "./schema"

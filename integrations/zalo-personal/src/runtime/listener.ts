@@ -1,12 +1,16 @@
-import { CloseReason, type Message } from "zca-js"
+import { CloseReason, type GroupEvent, type Message } from "zca-js"
 import { loginWithSession } from "../lib/client"
 import { logger } from "../lib/logger"
 import type { ZaloUploadDone } from "../lib/upload-relay"
 import type {
   ZaloPersonalAuthValue,
+  ZaloPersonalGroupEventPayload,
   ZaloPersonalMessagePayload,
 } from "../schema"
-import { toZaloPersonalPayload } from "./payload"
+import {
+  toZaloPersonalGroupEventPayload,
+  toZaloPersonalPayload,
+} from "./payload"
 import { createPhoneSyncClient, type PhoneSyncClient } from "./phone-sync"
 import { createPhoneSyncChannel } from "./phone-sync/channel"
 
@@ -22,6 +26,7 @@ export type ZaloListenerEndReason = "replaced" | "closed"
 
 export type ZaloListenerHandlers = {
   onMessage: (payload: ZaloPersonalMessagePayload) => void
+  onGroupEvent?: (payload: ZaloPersonalGroupEventPayload) => void
   /**
    * Zalo finished processing a file the account uploaded (a video, voice
    * clip or other file). The send that uploaded it waits for this; see
@@ -96,6 +101,19 @@ export const startZaloListener = async (
       }
     } catch (error) {
       logger.error({ err: error }, "Could not read a Zalo personal message")
+    }
+  })
+  listener.on("group_event", (event: GroupEvent) => {
+    if (stopped || !handlers.onGroupEvent) {
+      return
+    }
+    try {
+      const payload = toZaloPersonalGroupEventPayload(event)
+      if (payload) {
+        handlers.onGroupEvent(payload)
+      }
+    } catch (error) {
+      logger.error({ err: error }, "Could not read a Zalo group event")
     }
   })
   listener.on("upload_attachment", (data) => {

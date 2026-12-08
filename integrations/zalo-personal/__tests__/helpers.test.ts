@@ -1,6 +1,6 @@
 import { ChannelError, ChannelErrorCategory } from "@chatbotx.io/sdk"
 import { describe, expect, it } from "vitest"
-import { ThreadType, ZaloApiError } from "zca-js"
+import { GroupEventType, ThreadType, ZaloApiError } from "zca-js"
 import { normalizeZaloPhoneNumber } from "../src/actions"
 import { pickProfile } from "../src/handlers/contact"
 import { splitText } from "../src/handlers/message/outgoing-message"
@@ -14,7 +14,10 @@ import {
   buildZaloPersonalAuth,
   readZaloPersonalSession,
 } from "../src/lib/session"
-import { toZaloPersonalPayload } from "../src/runtime/payload"
+import {
+  toZaloPersonalGroupEventPayload,
+  toZaloPersonalPayload,
+} from "../src/runtime/payload"
 
 const UNSAFE_PATH_CHARACTERS = /[/<>]/
 
@@ -185,9 +188,11 @@ describe("toZaloPersonalPayload", () => {
   it("keeps a 1:1 message", () => {
     expect(toZaloPersonalPayload(userMessage({}), "owner")).toEqual({
       kind: "message",
+      threadType: "user",
       msgId: "123",
       cliMsgId: "456",
       threadId: "contact",
+      senderId: "contact",
       fromSelf: false,
       senderName: "Lan",
       ts: 1_700_000_000_000,
@@ -196,12 +201,109 @@ describe("toZaloPersonalPayload", () => {
     })
   })
 
-  it("drops group messages and the owner's own cloud notes", () => {
+  it("parses a group message with senderId, mentions, and quote", () => {
     expect(
-      toZaloPersonalPayload(userMessage({ type: ThreadType.Group }), "owner"),
-    ).toBeNull()
+      toZaloPersonalPayload(
+        userMessage({
+          type: ThreadType.Group,
+          threadId: "group-100",
+          data: {
+            msgId: "900",
+            cliMsgId: "901",
+            uidFrom: "member-42",
+            idTo: "group-100",
+            dName: "Minh",
+            ts: "1700000005000",
+            msgType: "webchat",
+            content: "@Bot kiểm tra đơn",
+            mentions: [{ uid: "owner", pos: 0, len: 4, type: 0 }],
+            quote: {
+              ownerId: "member-9",
+              globalMsgId: 777,
+              cliMsgId: 666,
+              fromD: "Hoa",
+              msg: "Đơn 123 đâu rồi?",
+              cliMsgType: 1,
+              ts: 1_700_000_001_000,
+              attach: "",
+              ttl: 0,
+            },
+          },
+        }),
+        "owner",
+      ),
+    ).toEqual({
+      kind: "message",
+      threadType: "group",
+      msgId: "900",
+      cliMsgId: "901",
+      threadId: "group-100",
+      senderId: "member-42",
+      fromSelf: false,
+      senderName: "Minh",
+      ts: 1_700_000_005_000,
+      msgType: "webchat",
+      content: "@Bot kiểm tra đơn",
+      mentions: [{ uid: "owner", pos: 0, len: 4, type: 0 }],
+      quote: {
+        msgId: "777",
+        cliMsgId: "666",
+        senderId: "member-9",
+        senderName: "Hoa",
+        text: "Đơn 123 đâu rồi?",
+      },
+    })
+  })
+
+  it("drops the owner's own cloud notes", () => {
     expect(
       toZaloPersonalPayload(userMessage({ threadId: "owner" }), "owner"),
     ).toBeNull()
+  })
+})
+
+describe("toZaloPersonalGroupEventPayload", () => {
+  it("parses supported group lifecycle events", () => {
+    const event = {
+      type: GroupEventType.JOIN,
+      threadId: "group-100",
+      act: "join",
+      isSelf: false,
+      data: {
+        groupId: "group-100",
+        groupName: "Nhóm CSKH",
+        creatorId: "admin-1",
+        sourceId: "admin-1",
+        time: "1700000010000",
+        avt: "https://zalo.me/g.jpg",
+        fullAvt: null,
+        updateMembers: [
+          {
+            id: "u-2",
+            dName: "An",
+            avatar: "https://zalo.me/u2.jpg",
+            avatar_25: "",
+            type: 0,
+          },
+        ],
+      },
+    } as never
+
+    expect(toZaloPersonalGroupEventPayload(event)).toEqual({
+      kind: "groupEvent",
+      groupId: "group-100",
+      eventType: "join",
+      actorId: "admin-1",
+      groupName: "Nhóm CSKH",
+      avatar: "https://zalo.me/g.jpg",
+      ts: 1_700_000_010_000,
+      updateMembers: [
+        {
+          uid: "u-2",
+          displayName: "An",
+          avatar: "https://zalo.me/u2.jpg",
+        },
+      ],
+    })
   })
 })
