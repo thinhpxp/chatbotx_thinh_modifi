@@ -6102,6 +6102,27 @@
       "proxyNote": "Zalo chỉ cho làm việc này qua proxy ở Việt Nam. Proxy đó sau đó được dùng cho mọi tin nhắn của kênh, không chỉ việc đồng bộ.",
       "skip": "Bỏ qua",
       "sync": "Đồng bộ"
+    },
+    "groups": {
+      "open": "Nhóm chat",
+      "title": "Cài đặt nhóm chat",
+      "description": "Quản lý nhóm Zalo nào được tạo hội thoại và khi nào AI hoặc từ khóa tự động phản hồi.",
+      "receiveModeLabel": "Nhận tin nhắn từ",
+      "receiveModes": {
+        "all": "Tất cả nhóm đã tham gia",
+        "allowlist": "Chỉ các nhóm được cho phép",
+        "off": "Tắt (bỏ qua mọi nhóm)"
+      },
+      "defaultAiModeLabel": "Kích hoạt AI mặc định trong nhóm",
+      "prefixesLabel": "Tiền tố kích hoạt",
+      "prefixesHint": "Các tiền tố cách nhau bằng dấu phẩy, ví dụ /ai, /bot, !bot",
+      "saveSettings": "Lưu cài đặt",
+      "settingsSaved": "Đã lưu cài đặt nhóm Zalo",
+      "syncGroupsButton": "Làm mới danh sách nhóm Zalo",
+      "noGroupsFound": "Chưa có danh sách nhóm. Bấm Làm mới để tải từ Zalo.",
+      "allowedColumn": "Cho phép",
+      "groupColumn": "Nhóm",
+      "membersColumn": "Thành viên"
     }
   },
   "telegram": {
@@ -15877,6 +15898,50 @@
     "notes": {
       "some": "{channel}: chỉ {styles}",
       "none": "{channel} hiển thị ký hiệu như đã nhập"
+    }
+  },
+  "channelGroups": {
+    "groupBadge": "Nhóm",
+    "memberCount": "{count} thành viên",
+    "filterKindLabel": "Loại hội thoại",
+    "filterKindAll": "Tất cả hội thoại",
+    "filterKindDm": "Tin nhắn cá nhân (1:1)",
+    "filterKindGroup": "Trò chuyện nhóm",
+    "panelTitle": "Trò chuyện nhóm",
+    "membersTitle": "Thành viên",
+    "searchMembersPlaceholder": "Tìm thành viên...",
+    "syncMembers": "Đồng bộ thành viên",
+    "syncedMembersSuccess": "Đã đồng bộ {count} thành viên",
+    "syncMembersError": "Không thể đồng bộ thành viên nhóm",
+    "noMembers": "Chưa ghi nhận thành viên nào",
+    "ownerRole": "Trưởng nhóm",
+    "adminRole": "Phó nhóm",
+    "linkedContactBadge": "Đã liên kết CRM",
+    "saveAsContact": "Lưu thành khách hàng",
+    "contactSaved": "Đã lưu thành viên vào khách hàng",
+    "openContact": "Mở CRM 1:1",
+    "aiTriggerTitle": "Kích hoạt AI & tự động hóa",
+    "aiTriggerSaved": "Đã cập nhật cài đặt AI nhóm",
+    "aiModes": {
+      "mention_or_prefix": "Khi @nhắc tên hoặc dùng tiền tố",
+      "all": "Mọi tin nhắn",
+      "off": "Tạm tắt (chỉ thủ công)"
+    },
+    "allowedToggle": "Cho phép nhận tin nhắn",
+    "mentionHint": "Nhắc tên thành viên",
+    "quoteReply": "Trả lời trích dẫn",
+    "replyingTo": "Đang trả lời {name}",
+    "quotedMessage": "Tin nhắn được trích dẫn",
+    "groupEvents": {
+      "join": "{actors} đã tham gia nhóm",
+      "leave": "{actors} đã rời nhóm",
+      "remove_member": "{actors} đã bị mời khỏi nhóm",
+      "block_member": "{actors} đã bị chặn khỏi nhóm",
+      "add_admin": "{actors} trở thành phó nhóm",
+      "remove_admin": "{actors} thôi làm phó nhóm",
+      "update": "Thông tin hoặc cài đặt nhóm đã cập nhật",
+      "update_avatar": "Ảnh đại diện nhóm đã được cập nhật",
+      "generic": "Hoạt động nhóm đã cập nhật"
     }
   }
 }

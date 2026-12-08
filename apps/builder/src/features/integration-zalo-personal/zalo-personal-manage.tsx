@@ -17,6 +17,7 @@ import {
   Loader2Icon,
   PlusCircleIcon,
   QrCodeIcon,
+  UsersRoundIcon,
 } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -27,6 +28,7 @@ import { InboxMarkReadOnOutboundSwitch } from "@/features/inboxes/components/inb
 import { useInvalidateInboxes } from "@/features/inboxes/provider/inbox-hook"
 import { orpc } from "@/lib/orpc/query"
 import { useInvalidateZaloPersonal } from "./components/use-invalidate-zalo-personal"
+import { ZaloGroupSettingsDialog } from "./components/zalo-group-settings-dialog"
 import { ZaloPersonalDisconnect } from "./components/zalo-personal-disconnect"
 import { ZaloPersonalHistorySyncDialog } from "./components/zalo-personal-history-sync-dialog"
 import {
@@ -65,6 +67,7 @@ type SyncStep =
   | { step: "offer"; accountId: string }
   | { step: "proxy"; accountId: string; next: "history" | null }
   | { step: "history"; accountId: string }
+  | { step: "groups"; accountId: string }
 
 /** Drops `?proxy=` once its dialog opened, so a reload does not reopen it. */
 const useClearProxyParam = () => {
@@ -163,6 +166,9 @@ export function ZaloPersonalManage({
               <AccountRow
                 account={account}
                 key={account.id}
+                onOpenGroups={() =>
+                  setSyncStep({ step: "groups", accountId: account.id })
+                }
                 onOpenHistory={() => openHistory(account)}
                 onOpenProxy={() =>
                   setSyncStep({
@@ -265,6 +271,19 @@ export function ZaloPersonalManage({
           workspaceId={workspaceId}
         />
       )}
+
+      {syncStep?.step === "groups" && syncAccount && (
+        <ZaloGroupSettingsDialog
+          account={syncAccount}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSyncStep(null)
+            }
+          }}
+          open
+          workspaceId={workspaceId}
+        />
+      )}
     </div>
   )
 }
@@ -273,12 +292,14 @@ function AccountRow({
   account,
   workspaceId,
   onScanAgain,
+  onOpenGroups,
   onOpenHistory,
   onOpenProxy,
 }: {
   account: ZaloPersonalAccountResource
   workspaceId: string
   onScanAgain: () => void
+  onOpenGroups: () => void
   onOpenHistory: () => void
   onOpenProxy: () => void
 }) {
@@ -367,6 +388,10 @@ function AccountRow({
           {t(
             proxyBroken ? "zaloPersonal.proxy.fix" : "zaloPersonal.proxy.open",
           )}
+        </Button>
+        <Button onClick={onOpenGroups} size="sm" variant="outline">
+          <UsersRoundIcon />
+          {t("zaloPersonal.groups.open")}
         </Button>
         <Button onClick={onOpenHistory} size="sm" variant="outline">
           <HistoryIcon />

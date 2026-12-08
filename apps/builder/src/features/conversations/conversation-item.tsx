@@ -271,7 +271,30 @@ export default function ConversationItem({
   )
 
   // Name, else email, else phone: a contact a channel never named still reads as someone.
-  const contactName = contactDisplayName(conversation.contact)
+  const isGroupConversation = Boolean(
+    conversation.groupId || conversation.group,
+  )
+  const contactName =
+    conversation.group?.name || contactDisplayName(conversation.contact)
+  const displayAvatarUrl = conversation.group?.avatar || avatarUrl
+  const incomingGroupSenderName = (() => {
+    if (!isGroupConversation) {
+      return null
+    }
+    const lastMessage = conversation.messages?.[0]
+    if (lastMessage?.messageType !== "incoming") {
+      return null
+    }
+    const attrs = lastMessage.contentAttributes
+    if (!(attrs && typeof attrs === "object" && "groupSender" in attrs)) {
+      return null
+    }
+    const sender = (attrs as { groupSender?: { displayName?: unknown } })
+      .groupSender
+    return typeof sender?.displayName === "string" && sender.displayName
+      ? sender.displayName
+      : null
+  })()
 
   const contactAvatar = useMemo(
     () => (
@@ -281,14 +304,14 @@ export default function ConversationItem({
         <AvatarImage
           alt={contactName ?? ""}
           className="object-cover"
-          src={avatarUrl}
+          src={displayAvatarUrl}
         />
         <AvatarFallback className="bg-gray-300 dark:bg-zinc-100 dark:text-zinc-800">
           {contactName?.slice(0, 2)}
         </AvatarFallback>
       </Avatar>
     ),
-    [contactName, avatarUrl, isUnread],
+    [contactName, displayAvatarUrl, isUnread],
   )
 
   // Opening a conversation is read by the thread pane (`useThreadReadTracking`),
@@ -369,7 +392,9 @@ export default function ConversationItem({
               <TooltipTrigger
                 render={
                   <span>
-                    {isComment ? (
+                    {isGroupConversation ? (
+                      <UsersRoundIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                    ) : isComment ? (
                       <MessageSquareTextIcon className="size-3.5 shrink-0 text-muted-foreground" />
                     ) : (
                       <MessageCircleIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -378,9 +403,11 @@ export default function ConversationItem({
                 }
               />
               <TooltipContent align="center" side="top">
-                {isComment
-                  ? t("fields.comment.label")
-                  : t("fields.directMessage.label")}
+                {isGroupConversation
+                  ? t("channelGroups.groupBadge")
+                  : isComment
+                    ? t("fields.comment.label")
+                    : t("fields.directMessage.label")}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -393,10 +420,23 @@ export default function ConversationItem({
             {CallPreviewIcon && (
               <CallPreviewIcon aria-hidden className="size-3 shrink-0" />
             )}
-            <span className="truncate">{previewText}</span>
+            <span className="truncate">
+              {incomingGroupSenderName
+                ? `${incomingGroupSenderName}: ${previewText}`
+                : previewText}
+            </span>
           </div>
           <div className="flex items-center justify-between gap-1 text-xs">
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+              {isGroupConversation && (
+                <Badge
+                  className={`${ROW_PILL_CLASS} shrink-0 gap-1`}
+                  variant="outline"
+                >
+                  <UsersRoundIcon className="size-2.5" />
+                  {t("channelGroups.groupBadge")}
+                </Badge>
+              )}
               {adBadge && (
                 <AdBadgePill
                   adTitle={adBadge.adTitle}

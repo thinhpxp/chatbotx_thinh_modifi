@@ -1,13 +1,19 @@
 "use client"
 
 import { channelTypes } from "@chatbotx.io/database/partials"
+import { Badge } from "@chatbotx.io/ui/components/ui/badge"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@chatbotx.io/ui/components/ui/tooltip"
-import { ArrowLeftIcon, BotIcon, UserRoundIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  BotIcon,
+  UserRoundIcon,
+  UsersRoundIcon,
+} from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import { toast } from "sonner"
@@ -114,8 +120,22 @@ export default function MessageHead({
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex min-w-0 items-center gap-2">
-              <div className="min-w-0 flex-1 truncate font-semibold text-[0.9375rem] leading-5">
-                {contactDisplayName(activeConversation?.contact)}
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="truncate font-semibold text-[0.9375rem] leading-5">
+                  {activeConversation.group?.name ||
+                    contactDisplayName(activeConversation?.contact)}
+                </span>
+                {activeConversation.group && (
+                  <Badge
+                    className="shrink-0 gap-1 font-normal text-xs"
+                    variant="secondary"
+                  >
+                    <UsersRoundIcon aria-hidden className="size-3" />
+                    {t("channelGroups.memberCount", {
+                      count: activeConversation.group.memberCount,
+                    })}
+                  </Badge>
+                )}
               </div>
               {/* The actions share the name's row, so they take a compact
                 height here: the header's density belongs to this layout, not

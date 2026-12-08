@@ -6060,6 +6060,27 @@
       "proxyNote": "Zalo permite asta doar printr-un proxy din Vietnam. Acel proxy este apoi folosit pentru toate mesajele canalului, nu doar pentru sincronizare.",
       "skip": "Omite",
       "sync": "Sincronizează"
+    },
+    "groups": {
+      "open": "Groups",
+      "title": "Group chat settings",
+      "description": "Control which Zalo groups create inbox conversations and when AI or keyword rules reply.",
+      "receiveModeLabel": "Receive messages from",
+      "receiveModes": {
+        "all": "All joined groups",
+        "allowlist": "Allowed groups only",
+        "off": "Off (ignore all groups)"
+      },
+      "defaultAiModeLabel": "Default AI trigger in groups",
+      "prefixesLabel": "Command prefixes",
+      "prefixesHint": "Comma-separated prefixes such as /ai, /bot, !bot",
+      "saveSettings": "Save settings",
+      "settingsSaved": "Zalo group settings saved",
+      "syncGroupsButton": "Refresh Zalo groups",
+      "noGroupsFound": "No Zalo groups loaded yet. Click Refresh to fetch from Zalo.",
+      "allowedColumn": "Allow",
+      "groupColumn": "Group",
+      "membersColumn": "Members"
     }
   },
   "telegram": {
@@ -15877,6 +15898,50 @@
     "notes": {
       "some": "{channel}: doar {styles}",
       "none": "{channel} afișează simbolurile ca atare"
+    }
+  },
+  "channelGroups": {
+    "groupBadge": "Group",
+    "memberCount": "{count} members",
+    "filterKindLabel": "Conversation type",
+    "filterKindAll": "All conversations",
+    "filterKindDm": "Direct messages (1:1)",
+    "filterKindGroup": "Group chats",
+    "panelTitle": "Group chat",
+    "membersTitle": "Members",
+    "searchMembersPlaceholder": "Search members...",
+    "syncMembers": "Sync members",
+    "syncedMembersSuccess": "Synced {count} members",
+    "syncMembersError": "Could not sync group members",
+    "noMembers": "No members recorded yet",
+    "ownerRole": "Owner",
+    "adminRole": "Admin",
+    "linkedContactBadge": "CRM Linked",
+    "saveAsContact": "Save as contact",
+    "contactSaved": "Member saved to CRM contacts",
+    "openContact": "Open 1:1 CRM",
+    "aiTriggerTitle": "AI & automation trigger",
+    "aiTriggerSaved": "Group automation settings updated",
+    "aiModes": {
+      "mention_or_prefix": "@Mention or prefix",
+      "all": "Every message",
+      "off": "Paused (manual only)"
+    },
+    "allowedToggle": "Allow incoming messages",
+    "mentionHint": "Mention a member",
+    "quoteReply": "Quote reply",
+    "replyingTo": "Replying to {name}",
+    "quotedMessage": "Quoted message",
+    "groupEvents": {
+      "join": "{actors} joined the group",
+      "leave": "{actors} left the group",
+      "remove_member": "{actors} removed from group",
+      "block_member": "{actors} blocked from group",
+      "add_admin": "{actors} promoted to admin",
+      "remove_admin": "{actors} removed from admin",
+      "update": "Group settings or name updated",
+      "update_avatar": "Group avatar updated",
+      "generic": "Group activity updated"
     }
   }
 }

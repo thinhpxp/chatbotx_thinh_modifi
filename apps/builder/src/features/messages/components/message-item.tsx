@@ -48,10 +48,12 @@ import {
   PaperclipIcon,
   PhoneIcon,
   PhoneOffIcon,
+  QuoteIcon,
   ReplyIcon,
   RotateCwIcon,
   StoreIcon,
   ThumbsUp,
+  UsersRoundIcon,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -128,6 +130,7 @@ type MessageItemProps = {
   onPostback?: (button: MessageButtonTemplate) => void
   onReply?: (comment: { commentId: string; text: string }) => void
   onPrivateReply?: (comment: { commentId: string; text: string }) => void
+  onQuote?: (message: MessageResourceWithRelations) => void
   /**
    * Whether THIS comment may be answered with a DM. A predicate rather than a
    * boolean because TikTok decides per comment, not per channel — see
@@ -186,6 +189,7 @@ export const MessageItem = (props: MessageItemProps) => {
     textFormatting = RAW_TEXT,
   } = props
   const t = useTranslations("messages")
+  const tGroups = useTranslations("channelGroups")
   const tRouting = useTranslations("conversationRouting")
   const { formatClock } = useTimeDisplayFormat()
   const [isEditing, setIsEditing] = useState(false)
@@ -248,6 +252,10 @@ export const MessageItem = (props: MessageItemProps) => {
   const threadControlContext = getThreadControlContextCard(
     message.contentAttributes,
   )
+  const groupSender = parseGroupSender(message.contentAttributes)
+  const quoteEntity = parseQuoteEntity(message.contentAttributes)
+  const mentionSpans = parseMentionSpans(message.contentAttributes)
+  const groupEventEntity = parseGroupEventEntity(message.contentAttributes)
   // A partner's reply seen on the standby feed: outgoing side, but in the
   // muted bubble and captioned, so it never reads as the agent's own message.
   const isPartnerEcho = isThreadControlEcho(message.contentAttributes)
@@ -292,13 +300,29 @@ export const MessageItem = (props: MessageItemProps) => {
 
   const createdAt = new Date(message.createdAt)
 
+  if (variant === "full" && groupEventEntity) {
+    return (
+      <GroupSystemEventRow
+        event={groupEventEntity}
+        fallbackText={message.text}
+      />
+    )
+  }
+
   return (
     <MessageBubble className="group" variant={variant}>
-      {variant === "left" && avatarUrl && !whatsappCall && (
+      {variant === "left" && (avatarUrl || groupSender) && !whatsappCall && (
         <Avatar className="mt-2 size-7 self-start">
-          <AvatarImage alt="" src={avatarUrl} />
-          <AvatarFallback>
-            <BotIcon aria-hidden className="size-3.5" />
+          <AvatarImage
+            alt={groupSender?.displayName ?? ""}
+            src={groupSender?.avatar ?? avatarUrl}
+          />
+          <AvatarFallback className="text-[11px]">
+            {groupSender?.displayName ? (
+              groupSender.displayName.slice(0, 2).toUpperCase()
+            ) : (
+              <BotIcon aria-hidden className="size-3.5" />
+            )}
           </AvatarFallback>
         </Avatar>
       )}
@@ -308,6 +332,11 @@ export const MessageItem = (props: MessageItemProps) => {
           variant === "full" && "mx-auto",
         )}
       >
+        {variant === "left" && groupSender && (
+          <span className="px-1 font-medium text-muted-foreground text-xs">
+            {groupSender.displayName}
+          </span>
+        )}
         {storyReply && <StoryReplyContext story={storyReply.story} />}
         {isPartnerEcho && (
           <span className="flex items-center gap-1 self-end text-muted-foreground text-xs">
@@ -363,6 +392,12 @@ export const MessageItem = (props: MessageItemProps) => {
                     isDeleted && "opacity-50",
                   )}
                 >
+                  {quoteEntity && !isDeleted && (
+                    <QuotedMessagePreview
+                      defaultLabel={tGroups("quotedMessage")}
+                      quote={quoteEntity}
+                    />
+                  )}
                   {emailSubject && !isDeleted && (
                     <p className="mb-1 font-semibold text-xs">{emailSubject}</p>
                   )}
@@ -374,6 +409,11 @@ export const MessageItem = (props: MessageItemProps) => {
                       <span className="text-xs italic">
                         {t("messageDeleted")}
                       </span>
+                    ) : !translation?.mainText && mentionSpans.length > 0 ? (
+                      <MentionHighlightedText
+                        mentions={mentionSpans}
+                        text={message.text ?? ""}
+                      />
                     ) : (
                       <FormattedText
                         {...textFormatting}
@@ -509,6 +549,31 @@ export const MessageItem = (props: MessageItemProps) => {
             onEditingChange={setIsEditing}
           />
         )}
+        {!isComment &&
+          !isEditing &&
+          !isDeleted &&
+          variant !== "full" &&
+          props.onQuote && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label={tGroups("quoteReply")}
+                    className="self-center opacity-0 transition-opacity group-hover:opacity-100"
+                    onClick={() => props.onQuote?.(message)}
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <QuoteIcon className="size-4" />
+                  </Button>
+                }
+              />
+              <TooltipContent>
+                <p>{tGroups("quoteReply")}</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
       </div>
       {variant !== "full" && (
         // Sits beside the bubble (after it for incoming, before it for
@@ -1122,6 +1187,10 @@ const RenderContentAttributes = (
   const threadControlContext = getThreadControlContextCard(
     message.contentAttributes,
   )
+  const groupSender = parseGroupSender(message.contentAttributes)
+  const quoteEntity = parseQuoteEntity(message.contentAttributes)
+  const mentionSpans = parseMentionSpans(message.contentAttributes)
+  const groupEventEntity = parseGroupEventEntity(message.contentAttributes)
   if (threadControlContext) {
     return <ThreadControlContextCard data={threadControlContext} />
   }
@@ -1229,4 +1298,211 @@ const RenderContentAttributes = (
     default:
       return null
   }
+}
+
+type GroupSenderMeta = {
+  displayName: string
+  avatar: string | null
+  externalUserId?: string
+}
+
+type QuoteMeta = {
+  senderName: string | null
+  text: string | null
+}
+
+type MentionSpan = {
+  uid: string
+  pos: number
+  len: number
+}
+
+type GroupEventKind =
+  | "join"
+  | "leave"
+  | "remove_member"
+  | "block_member"
+  | "add_admin"
+  | "remove_admin"
+  | "update"
+  | "update_avatar"
+  | "generic"
+
+type GroupEventMeta = {
+  eventType: GroupEventKind
+  actors: string
+}
+
+const GROUP_EVENT_MESSAGE_KEYS = {
+  join: "groupEvents.join",
+  leave: "groupEvents.leave",
+  remove_member: "groupEvents.remove_member",
+  block_member: "groupEvents.block_member",
+  add_admin: "groupEvents.add_admin",
+  remove_admin: "groupEvents.remove_admin",
+  update: "groupEvents.update",
+  update_avatar: "groupEvents.update_avatar",
+  generic: "groupEvents.generic",
+} as const satisfies Record<GroupEventKind, string>
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function parseGroupSender(contentAttributes: unknown): GroupSenderMeta | null {
+  const raw = asRecord(asRecord(contentAttributes)?.groupSender)
+  if (!raw || typeof raw.displayName !== "string" || !raw.displayName.trim()) {
+    return null
+  }
+  return {
+    displayName: raw.displayName,
+    avatar: typeof raw.avatar === "string" ? raw.avatar : null,
+    externalUserId:
+      typeof raw.externalUserId === "string" ? raw.externalUserId : undefined,
+  }
+}
+
+function parseQuoteEntity(contentAttributes: unknown): QuoteMeta | null {
+  const raw = asRecord(asRecord(contentAttributes)?.quote)
+  if (!raw) {
+    return null
+  }
+  const senderName =
+    typeof raw.senderName === "string" && raw.senderName.trim()
+      ? raw.senderName
+      : null
+  const text =
+    typeof raw.text === "string" && raw.text.trim() ? raw.text : null
+  if (!(senderName || text || raw.msgId)) {
+    return null
+  }
+  return { senderName, text }
+}
+
+function parseMentionSpans(contentAttributes: unknown): MentionSpan[] {
+  const mentions = asRecord(contentAttributes)?.mentions
+  if (!Array.isArray(mentions)) {
+    return []
+  }
+  return mentions.flatMap((entry) => {
+    const item = asRecord(entry)
+    if (
+      item &&
+      typeof item.uid === "string" &&
+      typeof item.pos === "number" &&
+      typeof item.len === "number" &&
+      item.pos >= 0 &&
+      item.len > 0
+    ) {
+      return [{ uid: item.uid, pos: item.pos, len: item.len }]
+    }
+    return []
+  })
+}
+
+function parseGroupEventEntity(
+  contentAttributes: unknown,
+): GroupEventMeta | null {
+  const attrs = asRecord(contentAttributes)
+  if (attrs?.type !== "group_event") {
+    return null
+  }
+  const rawEventType =
+    typeof attrs.eventType === "string" ? attrs.eventType : "generic"
+  const eventType: GroupEventKind =
+    rawEventType in GROUP_EVENT_MESSAGE_KEYS
+      ? (rawEventType as GroupEventKind)
+      : "generic"
+  const rawActors = Array.isArray(attrs.actorNames)
+    ? attrs.actorNames.filter((name): name is string => typeof name === "string")
+    : []
+  return {
+    eventType,
+    actors: rawActors.join(", "),
+  }
+}
+
+function MentionHighlightedText({
+  text,
+  mentions,
+}: {
+  text: string
+  mentions: readonly MentionSpan[]
+}) {
+  const ordered = [...mentions]
+    .filter((m) => m.pos < text.length && m.pos + m.len <= text.length)
+    .sort((a, b) => a.pos - b.pos)
+
+  if (ordered.length === 0) {
+    return <FormattedText {...RAW_TEXT} text={text} />
+  }
+
+  const parts: ReactNode[] = []
+  let cursor = 0
+  for (const mention of ordered) {
+    if (mention.pos < cursor) {
+      continue
+    }
+    if (mention.pos > cursor) {
+      parts.push(
+        <span key={`t-${cursor}`}>{text.slice(cursor, mention.pos)}</span>,
+      )
+    }
+    parts.push(
+      <span
+        className="rounded bg-blue-500/15 px-1 font-medium text-blue-600 dark:text-blue-300"
+        key={`m-${mention.pos}-${mention.uid}`}
+      >
+        {text.slice(mention.pos, mention.pos + mention.len)}
+      </span>,
+    )
+    cursor = mention.pos + mention.len
+  }
+  if (cursor < text.length) {
+    parts.push(<span key={`t-${cursor}`}>{text.slice(cursor)}</span>)
+  }
+  return <>{parts}</>
+}
+
+function QuotedMessagePreview({
+  quote,
+  defaultLabel,
+}: {
+  quote: QuoteMeta
+  defaultLabel: string
+}) {
+  return (
+    <div className="mb-1.5 rounded-md border-s-2 border-current/40 bg-black/5 px-2 py-1 text-xs dark:bg-white/10">
+      {quote.senderName && (
+        <div className="truncate font-semibold">{quote.senderName}</div>
+      )}
+      <div className="truncate opacity-80">{quote.text ?? defaultLabel}</div>
+    </div>
+  )
+}
+
+function GroupSystemEventRow({
+  event,
+  fallbackText,
+}: {
+  event: GroupEventMeta
+  fallbackText: string | null
+}) {
+  const t = useTranslations("channelGroups")
+  const key = GROUP_EVENT_MESSAGE_KEYS[event.eventType]
+  const label =
+    fallbackText && !event.actors && (event.eventType === "join" || event.eventType === "leave" || event.eventType === "remove_member" || event.eventType === "block_member" || event.eventType === "add_admin" || event.eventType === "remove_admin")
+      ? fallbackText
+      : t(key, { actors: event.actors || "..." })
+
+  return (
+    <div className="my-1.5 flex justify-center">
+      <div className="inline-flex max-w-[85%] items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-muted-foreground text-xs">
+        <UsersRoundIcon aria-hidden className="size-3.5 shrink-0" />
+        <span className="truncate">{label}</span>
+      </div>
+    </div>
+  )
 }

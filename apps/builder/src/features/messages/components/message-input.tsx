@@ -27,6 +27,7 @@ import {
   Loader2Icon,
   LockIcon,
   PaperclipIcon,
+  QuoteIcon,
   ReplyIcon,
   SendHorizonalIcon,
   WorkflowIcon,
@@ -75,6 +76,14 @@ import { createMessageWithRoutingBypassRequest } from "../schema/mutation"
 import type { MessageResource } from "../schema/resource"
 import { ComposerTagGrid } from "./composer-tag-grid"
 import { FileUploadPreview } from "./file-upload"
+import {
+  type ActiveMentionQuery,
+  buildGroupMentionsFromText,
+  extractActiveMentionQuery,
+  GroupMentionPopover,
+  type TrackedGroupMention,
+  useGroupMentionOptions,
+} from "./group-mention-popover"
 import { InputMenu, SendFlowDialogTrigger } from "./input-menu"
 import { MediaFilePreview } from "./media-file-preview"
 import { SendQueueNotice } from "./send-queue-notice"
@@ -211,18 +220,49 @@ export const MessageInput = () => {
     },
   )
 
+  const isGroupConversation = Boolean(conversation?.groupId)
+  const groupId = conversation?.group?.id ?? conversation?.groupId ?? null
+  const [trackedMentions, setTrackedMentions] = useState<TrackedGroupMention[]>(
+    [],
+  )
+  const [activeMention, setActiveMention] = useState<ActiveMentionQuery | null>(
+    null,
+  )
+  const [mentionActiveIndex, setMentionActiveIndex] = useState(0)
+  const mentionOptions = useGroupMentionOptions({
+    workspaceId: conversation?.workspaceId ?? "",
+    groupId: isGroupConversation ? groupId : null,
+    query: activeMention?.query ?? null,
+  })
+
   // Sync replyToMessage store state → form field and focus input
   useEffect(() => {
-    form.setValue("replyToMessageId", replyToMessage?.id ?? undefined)
-    form.setValue(
-      "replyToMessageCreatedAt",
-      replyToMessage?.createdAt ?? undefined,
-    )
-    form.setValue("isPrivateReply", replyToMessage ? isPrivateReply : undefined)
+    if (isGroupConversation) {
+      form.setValue("replyToMessageId", undefined)
+      form.setValue("replyToMessageCreatedAt", undefined)
+      form.setValue("isPrivateReply", undefined)
+      form.setValue("quoteMessageId", replyToMessage?.id ?? undefined)
+      form.setValue(
+        "quoteMessageCreatedAt",
+        replyToMessage?.createdAt ?? undefined,
+      )
+    } else {
+      form.setValue("replyToMessageId", replyToMessage?.id ?? undefined)
+      form.setValue(
+        "replyToMessageCreatedAt",
+        replyToMessage?.createdAt ?? undefined,
+      )
+      form.setValue(
+        "isPrivateReply",
+        replyToMessage ? isPrivateReply : undefined,
+      )
+      form.setValue("quoteMessageId", undefined)
+      form.setValue("quoteMessageCreatedAt", undefined)
+    }
     if (replyToMessage) {
       textareaRef.current?.focus()
     }
-  }, [form, replyToMessage, isPrivateReply])
+  }, [form, replyToMessage, isPrivateReply, isGroupConversation])
 
   // Inbox translation. All of it is inert while the workspace has translation
   // off: the chip is hidden, no preview runs, and `translate` is never added to
@@ -470,13 +510,25 @@ export const MessageInput = () => {
             targetLanguage: composerTranslation.language,
           }
         : undefined
+    const rawText = form.getValues("text") ?? ""
+    const resolvedMentions = isGroupConversation
+      ? buildGroupMentionsFromText(rawText, trackedMentions)
+      : []
     const values = {
       ...form.getValues(),
       clientId: createId(),
       bypassThreadControlLock,
-      replyToMessageId: replyTarget?.id,
-      replyToMessageCreatedAt: replyTarget?.createdAt ?? undefined,
-      isPrivateReply: replyToMessage ? isPrivateReply : undefined,
+      replyToMessageId: isGroupConversation ? undefined : replyTarget?.id,
+      replyToMessageCreatedAt: isGroupConversation
+        ? undefined
+        : (replyTarget?.createdAt ?? undefined),
+      isPrivateReply:
+        isGroupConversation || !replyToMessage ? undefined : isPrivateReply,
+      quoteMessageId: isGroupConversation ? replyTarget?.id : undefined,
+      quoteMessageCreatedAt: isGroupConversation
+        ? (replyTarget?.createdAt ?? undefined)
+        : undefined,
+      ...(resolvedMentions.length > 0 ? { mentions: resolvedMentions } : {}),
       ...(translatesSend
         ? { translate: true, editedTranslation: reviewedTranslation }
         : {}),
@@ -505,6 +557,11 @@ export const MessageInput = () => {
     form.setValue("text", "")
     form.setValue("files", [])
     form.setValue("mediaFileIds", [])
+    form.setValue("mentions", undefined)
+    form.setValue("quoteMessageId", undefined)
+    form.setValue("quoteMessageCreatedAt", undefined)
+    setTrackedMentions([])
+    setActiveMention(null)
     setSelectedMediaFiles([])
     setReplyToMessage(null)
     resetPreview()
@@ -532,9 +589,72 @@ export const MessageInput = () => {
     updateSendQueue,
   ])
 
+  const selectMention = useCallback(
+    (member: { externalUserId: string; displayName: string }) => {
+      const element = textareaRef.current
+      if (!activeMention) {
+        return
+      }
+      const currentText = form.getValues("text") ?? ""
+      const cursor =
+        element?.selectionStart ??
+        activeMention.atIndex + 1 + activeMention.query.length
+      const before = currentText.slice(0, activeMention.atIndex)
+      const after = currentText.slice(cursor)
+      const label = `@${member.displayName}`
+      const nextText = `${before}${label} ${after}`
+
+      form.setValue("text", nextText, { shouldValidate: true })
+      setTrackedMentions((prev) => [
+        ...prev.filter((m) => m.uid !== member.externalUserId),
+        { uid: member.externalUserId, displayName: member.displayName, label },
+      ])
+      setActiveMention(null)
+      setMentionActiveIndex(0)
+
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          const nextCursor = before.length + label.length + 1
+          textareaRef.current.focus()
+          textareaRef.current.setSelectionRange(nextCursor, nextCursor)
+        }
+      })
+    },
+    [activeMention, form],
+  )
+
   // Memoize keyboard handler
   const onKeyDown = useCallback(
     async (e: KeyboardEvent) => {
+      if (activeMention && mentionOptions.length > 0) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault()
+          setMentionActiveIndex((i) => (i + 1) % mentionOptions.length)
+          return
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault()
+          setMentionActiveIndex(
+            (i) => (i - 1 + mentionOptions.length) % mentionOptions.length,
+          )
+          return
+        }
+        if (e.key === "Enter" || e.key === "Tab") {
+          e.preventDefault()
+          const picked =
+            mentionOptions[mentionActiveIndex % mentionOptions.length]
+          if (picked) {
+            selectMention(picked)
+          }
+          return
+        }
+        if (e.key === "Escape") {
+          e.preventDefault()
+          setActiveMention(null)
+          return
+        }
+      }
+
       if (!shouldSendOnEnter(e, isTouchDevice)) {
         return
       }
@@ -542,7 +662,14 @@ export const MessageInput = () => {
       e.preventDefault()
       await sendMessage()
     },
-    [isTouchDevice, sendMessage],
+    [
+      activeMention,
+      isTouchDevice,
+      mentionActiveIndex,
+      mentionOptions,
+      selectMention,
+      sendMessage,
+    ],
   )
 
   const isInstagramPostComment =
@@ -783,16 +910,35 @@ export const MessageInput = () => {
           )}
           {replyToMessage && (
             <div className="mx-2.5 mb-1 flex items-start gap-2 rounded-lg border-primary bg-muted px-3 py-2 text-sm">
-              {isPrivateReply ? (
+              {isGroupConversation ? (
+                <QuoteIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
+              ) : isPrivateReply ? (
                 <LockIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
               ) : (
                 <ReplyIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
               )}
               <span className="flex-1 truncate text-muted-foreground">
-                {isPrivateReply && (
+                {isGroupConversation &&
+                (replyToMessage.contentAttributes as {
+                  groupSender?: { displayName?: string }
+                } | null)?.groupSender?.displayName ? (
                   <span className="me-1 font-medium text-foreground">
-                    {t("messages.privateReply")}:
+                    {t("channelGroups.replyingTo", {
+                      name:
+                        (
+                          replyToMessage.contentAttributes as {
+                            groupSender?: { displayName?: string }
+                          }
+                        ).groupSender?.displayName ?? "",
+                    })}
+                    :
                   </span>
+                ) : (
+                  isPrivateReply && (
+                    <span className="me-1 font-medium text-foreground">
+                      {t("messages.privateReply")}:
+                    </span>
+                  )
                 )}
                 {replyToMessage.text || t("messages.facebookComment")}
               </span>
@@ -808,7 +954,14 @@ export const MessageInput = () => {
               </Button>
             </div>
           )}
-          <div className="mb-1 w-full px-2.5 py-1">
+          <div className="relative mb-1 w-full px-2.5 py-1">
+            {isGroupConversation && activeMention && (
+              <GroupMentionPopover
+                activeIndex={mentionActiveIndex}
+                members={mentionOptions}
+                onSelect={selectMention}
+              />
+            )}
             <Controller
               control={form.control}
               name="text"
@@ -825,6 +978,17 @@ export const MessageInput = () => {
                     enterKeyHint={isTouchDevice ? "enter" : "send"}
                     placeholder={t("actions.messagePlaceholder")}
                     {...field}
+                    onChange={(event) => {
+                      field.onChange(event)
+                      if (isGroupConversation) {
+                        const next = extractActiveMentionQuery(
+                          event.target.value,
+                          event.target.selectionStart ?? event.target.value.length,
+                        )
+                        setActiveMention(next)
+                        setMentionActiveIndex(0)
+                      }
+                    }}
                     onKeyDown={onKeyDown}
                     ref={textareaRef}
                   />

@@ -396,6 +396,11 @@ export function MessageList() {
                   }}
                   onEdit={handleEditMessage}
                   onPrivateReply={handlePrivateReplyComment}
+                  onQuote={
+                    activeConversation?.groupId
+                      ? (target) => setReplyToMessage(target, false)
+                      : undefined
+                  }
                   onReply={handleReplyComment}
                   renderResend={(failed) => (
                     <ResendMessageButton message={failed} />

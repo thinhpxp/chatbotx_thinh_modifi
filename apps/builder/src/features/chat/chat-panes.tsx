@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import type { ReactNode } from "react"
 import { toast } from "sonner"
+import { ChannelGroupInboxPanel } from "../channel-groups/components/channel-group-inbox-panel"
 import { ContactInboxPanel } from "../contacts/contact-inbox-panel"
 import { disableBotAction } from "../conversations/actions/disable-bot.action"
 import ConversationList from "../conversations/conversation-list"
@@ -177,19 +178,35 @@ export function ContactDetailPane({
   workspaceId,
 }: PaneState & { canOpenBroadcasts?: boolean; workspaceId: string }) {
   const t = useTranslations()
+  const activeListConversation = useChatStore((state) =>
+    activeConversation
+      ? state.conversations.find((c) => c.id === activeConversation.id)
+      : undefined,
+  )
+  const resolvedConversation = activeListConversation ?? activeConversation
+  const isGroupConversation = Boolean(
+    resolvedConversation?.groupId ||
+      (resolvedConversation && "group" in resolvedConversation && resolvedConversation.group),
+  )
 
   return (
     <>
       {isResolvingConversation && (
         <Loader2Icon className="mx-auto my-4 animate-spin" />
       )}
-      {activeConversation && (
-        <ContactInboxPanel
-          activeConversationId={activeConversation.id}
-          canOpenBroadcasts={canOpenBroadcasts}
-          workspaceId={workspaceId}
-        />
-      )}
+      {resolvedConversation &&
+        (isGroupConversation ? (
+          <ChannelGroupInboxPanel
+            conversation={resolvedConversation}
+            workspaceId={workspaceId}
+          />
+        ) : (
+          <ContactInboxPanel
+            activeConversationId={resolvedConversation.id}
+            canOpenBroadcasts={canOpenBroadcasts}
+            workspaceId={workspaceId}
+          />
+        ))}
       {shouldShowEmptyState && (
         <PaneEmptyState
           description={t("messages.selectConversationContactDescription")}

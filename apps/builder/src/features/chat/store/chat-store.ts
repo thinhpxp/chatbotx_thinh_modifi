@@ -149,6 +149,7 @@ export type ConversationFilters = {
   botCategory?: ConversationBotCategory
   assignedId?: string
   channel?: ChannelType
+  kind?: "all" | "dm" | "group"
   status?: ConversationStatus[]
   keyword?: string
   tags?: ConversationStatus[]

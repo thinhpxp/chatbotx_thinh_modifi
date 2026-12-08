@@ -147,6 +147,16 @@ export function ConversationFilter({
             required
           />
 
+          <SelectField
+            label={t("channelGroups.filterKindLabel")}
+            name="kind"
+            options={[
+              { label: t("channelGroups.filterKindAll"), value: "all" },
+              { label: t("channelGroups.filterKindDm"), value: "dm" },
+              { label: t("channelGroups.filterKindGroup"), value: "group" },
+            ]}
+          />
+
           <ComboboxField
             emptyText={t("actions.noRecordFound")}
             label={t("fields.assignedId.label")}
