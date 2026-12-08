@@ -42,6 +42,7 @@ import { processReconnectPublishFanOut } from "../publish-destination/reconnect-
 import { refreshPublishDestinationAvatar } from "../publish-destination/refresh-avatar"
 import { logDeliveryJobFailed } from "../temporary-file/errors"
 import { processTemporaryFileDeliveryJob } from "../temporary-file/process-job"
+import { handleZaloPersonalGroupEvent } from "../zalo-personal/group-event"
 import { runZaloPersonalQrLoginJob } from "../zalo-personal/qr-login"
 import { startZaloPersonal } from "../zalo-personal/start"
 import "../post-publish/register-feed-fetcher"
@@ -140,6 +141,10 @@ async function processLowJob(
           }
           case LowJobAction.zaloPersonalQrLogin: {
             await runZaloPersonalQrLoginJob(job, token, jobData.data)
+            return
+          }
+          case LowJobAction.zaloPersonalGroupEvent: {
+            await handleZaloPersonalGroupEvent(jobData.data)
             return
           }
           case LowJobAction.liveVideoStatusChange: {

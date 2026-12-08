@@ -16,6 +16,7 @@ import { createId } from "@chatbotx.io/utils"
 import { channelTypes } from "@chatbotx.io/utils/channel"
 import {
   enqueueIntegrationJob,
+  enqueueZaloPersonalGroupEvent,
   IntegrationJobAction,
 } from "@chatbotx.io/worker-config"
 import { normalizeError } from "universal-error-normalizer"
@@ -85,6 +86,15 @@ const startListenerSupervisor = () => {
           : { type: IntegrationJobAction.incomingMessage, data },
         { jobId: messageJobId(target.zaloUserId, payload.msgId) },
       )
+    },
+    enqueueGroupEvent: async (target, event) => {
+      await enqueueZaloPersonalGroupEvent({
+        workspaceId: target.workspaceId,
+        inboxId: target.inboxId,
+        integrationId: target.id,
+        zaloUserId: target.zaloUserId,
+        event,
+      })
     },
     // Same store as `ctx.ephemeral` of this account's send jobs (`buildContext`
     // keys it by channel and integration id).

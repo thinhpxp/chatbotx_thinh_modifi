@@ -3,6 +3,7 @@ import type {
   ZaloPersonalListenTarget,
 } from "@chatbotx.io/business"
 import type {
+  ZaloPersonalGroupEventPayload,
   ZaloPersonalMessagePayload,
   ZaloUploadDone,
 } from "@chatbotx.io/integration-zalo-personal"
@@ -69,6 +70,10 @@ export type SupervisorDeps = {
   enqueueMessage: (
     target: ZaloPersonalListenTarget,
     payload: ZaloPersonalMessagePayload,
+  ) => Promise<void>
+  enqueueGroupEvent?: (
+    target: ZaloPersonalListenTarget,
+    event: ZaloPersonalGroupEventPayload,
   ) => Promise<void>
   /** Stores a `file_done` event for the send waiting on that upload. */
   recordUploadDone: (
@@ -330,6 +335,19 @@ export class ZaloPersonalListenerSupervisor {
             this.deps.log.error(
               { err: error, integrationId: target.id, msgId: payload.msgId },
               "Queueing a Zalo personal message failed",
+            )
+          })
+        },
+        onGroupEvent: (event) => {
+          this.deps.enqueueGroupEvent?.(target, event).catch((error: unknown) => {
+            this.deps.log.error(
+              {
+                err: error,
+                integrationId: target.id,
+                groupId: event.groupId,
+                eventType: event.eventType,
+              },
+              "Queueing a Zalo personal group event failed",
             )
           })
         },

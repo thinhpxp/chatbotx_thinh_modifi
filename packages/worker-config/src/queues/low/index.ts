@@ -37,6 +37,7 @@ export const LowJobAction = {
   refreshPostAuthorAvatar: "refreshPostAuthorAvatar",
   recheckPublishDestinationScopes: "recheckPublishDestinationScopes",
   zaloPersonalQrLogin: "zaloPersonalQrLogin",
+  zaloPersonalGroupEvent: "zaloPersonalGroupEvent",
   // Routed here by `enqueueIntegrationJob`; same strings as IntegrationJobAction.
   messageStatus: "messageStatus",
   contactMarkAsRead: "contactMarkAsRead",
@@ -233,8 +234,52 @@ export type LowJobZaloPersonalQrLogin = {
 export const zaloPersonalQrLoginJobId = (sessionId: string): string =>
   `zalo-qr-${sessionId}`
 
+export type ZaloGroupEventJobPayload = {
+  kind: "groupEvent"
+  groupId: string
+  eventType:
+    | "join"
+    | "leave"
+    | "remove_member"
+    | "block_member"
+    | "add_admin"
+    | "remove_admin"
+    | "update"
+    | "update_avatar"
+  actorId?: string | null
+  groupName?: string | null
+  avatar?: string | null
+  ts?: number | null
+  updateMembers?: Array<{
+    uid: string
+    displayName: string
+    avatar?: string | null
+  }>
+}
+
+export type LowJobZaloPersonalGroupEvent = {
+  type: typeof LowJobAction.zaloPersonalGroupEvent
+  data: {
+    workspaceId: string
+    inboxId: string
+    integrationId: string
+    zaloUserId: string
+    event: ZaloGroupEventJobPayload
+  }
+}
+
+export const zaloPersonalGroupEventJobId = (
+  zaloUserId: string,
+  event: ZaloGroupEventJobPayload,
+): string =>
+  `zalop-grp-${zaloUserId}-${event.groupId}-${event.eventType}-${event.ts ?? Date.now()}`.replaceAll(
+    ":",
+    "-",
+  )
+
 export type LowJobData =
   | LowJobZaloPersonalQrLogin
+  | LowJobZaloPersonalGroupEvent
   | LowJobRecheckPublishDestinationScopes
   | LowJobReconnectPublishFanOut
   | LowJobRefreshPublishDestinationAvatar
@@ -269,6 +314,19 @@ export const enqueueZaloPersonalQrLogin = (
       jobId: zaloPersonalQrLoginJobId(data.sessionId),
       attempts: 1,
       removeOnComplete: true,
+      removeOnFail: { count: 1000 },
+    },
+  )
+
+export const enqueueZaloPersonalGroupEvent = (
+  data: LowJobZaloPersonalGroupEvent["data"],
+) =>
+  lowQueue.add(
+    LowJobAction.zaloPersonalGroupEvent,
+    { type: LowJobAction.zaloPersonalGroupEvent, data },
+    {
+      jobId: zaloPersonalGroupEventJobId(data.zaloUserId, data.event),
+      removeOnComplete: { age: 3600, count: 1000 },
       removeOnFail: { count: 1000 },
     },
   )
