@@ -167,8 +167,8 @@
     "@chatbotx.io/sequence-scheduler": "workspace:*",
     "@chatbotx.io/utils": "workspace:*",
     "@chatbotx.io/worker-config": "workspace:*",
-    "@napi-rs/canvas": "^1.0.6",
-    "@noble/hashes": "2.3.0",
+    "@napi-rs/canvas": "^1.2.1",
+    "@noble/hashes": "2.4.0",
     "@t3-oss/env-core": "catalog:",
     "better-auth": "catalog:",
     "date-fns": "catalog:",
@@ -182,7 +182,7 @@
     "libphonenumber-js": "catalog:",
     "qrcode": "^1.5.4",
     "remeda": "catalog:",
-    "undici": "^8.12.2",
+    "undici": "^8.14.1",
     "universal-error-normalizer": "catalog:",
     "zod": "catalog:"
   },
@@ -192,7 +192,7 @@
     "@types/node": "catalog:",
     "@types/qrcode": "^1.5.6",
     "dotenv-cli": "catalog:",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
