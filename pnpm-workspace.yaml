@@ -12,54 +12,54 @@ onlyBuiltDependencies:
 # Shared dependency versions. Reference with "catalog:" in package.json.
 catalogMode: strict
 catalog:
-  "@ai-sdk/openai": "^4.0.106"
-  "@aws-sdk/client-s3": "^3.1039.0"
-  "@better-auth/core": 1.7.14
-  "@better-auth/mcp": 1.7.14
-  "@better-auth/oauth-provider": 1.7.14
+  "@ai-sdk/openai": "^4.0.130"
+  "@aws-sdk/client-s3": "^3.1185.0"
+  "@better-auth/core": 1.7.29
+  "@better-auth/mcp": 1.7.29
+  "@better-auth/oauth-provider": 1.7.29
   "@t3-oss/env-core": "^0.13.11"
   "@t3-oss/env-nextjs": "^0.13.11"
   "@types/mime-types": "^3.0.1"
   "@types/node": "^24.12.2"
-  "@types/pg": "^8.20.0"
-  "@types/react": 19.2.14
-  "@types/react-dom": 19.2.3
-  ai: "^7.0.159"
-  better-auth: 1.7.14
-  countries-list: "^3.3.0"
+  "@types/pg": "^8.23.1"
+  "@types/react": 19.3.3
+  "@types/react-dom": 19.3.0
+  ai: "^7.1.1"
+  better-auth: 1.7.29
+  countries-list: "^3.4.1"
   cross-fetch: "^4.1.0"
   date-fns: "^4.4.0"
   date-fns-tz: "^3.2.0"
-  dot-prop: "^10.1.0"
-  dotenv-cli: "^11.0.0"
+  dot-prop: "^10.2.0"
+  dotenv-cli: "^11.1.0"
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
-  fast-xml-parser: ^5.7.3
+  fast-xml-parser: ^5.12.1
   google-auth-library: "^10.6.2"
   https-proxy-agent: "^7.0.6"
-  image-size: "^2.0.3"
+  image-size: "^2.3.0"
   imapflow: "^2.12.2"
   ioredis: 5.10.1
-  jose: "^6.2.3"
-  ky: "^2.0.2"
-  libphonenumber-js: "^1.12.42"
-  lucide-react: "^1.17.0"
-  mailparser: "^3.15.0"
+  jose: "^6.2.19"
+  ky: "^2.2.0"
+  libphonenumber-js: "^1.13.18"
+  lucide-react: "^1.87.0"
+  mailparser: "^3.15.2"
   mime-types: "^3.0.2"
   msw: "^2.7.3"
-  next: 16.4.5
-  pg: "^8.20.0"
-  react: 19.2.5
-  react-dom: 19.2.5
-  react-hook-form: "^7.74.0"
-  remeda: "^2.37.0"
-  tldts: "^7.4.2"
-  tsdown: 0.22.3
-  tsx: "^4.23.0"
+  next: 16.5.0
+  pg: "^8.23.1"
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-hook-form: "^7.92.0"
+  remeda: "^2.62.4"
+  tldts: "^7.6.4"
+  tsdown: 0.23.8
+  tsx: "^4.23.15"
   typescript: "^5"
   undici: "^8.12.3"
   universal-error-normalizer: "^1.0.0"
-  vitest: "^5.1.0"
+  vitest: "^5.1.2"
   # Unofficial Zalo Web client (personal accounts). Pinned: Zalo can change its
   # private protocol at any time, so upgrades are reviewed by hand.
   zca-js: 2.2.0

@@ -15,7 +15,7 @@
     "@chatbotx.io/utils": "workspace:*",
     "imapflow": "catalog:",
     "mailparser": "catalog:",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.3",
     "zod": "catalog:"
   },
   "devDependencies": {
