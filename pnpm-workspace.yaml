@@ -56,7 +56,7 @@ catalog:
   tldts: "^7.4.2"
   tsdown: 0.22.3
   tsx: "^4.23.0"
-  typescript: "^5"
+  typescript: "^7"
   undici: "^8.12.3"
   universal-error-normalizer: "^1.0.0"
   vitest: "^5.1.0"
