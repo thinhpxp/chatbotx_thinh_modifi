@@ -16,7 +16,9 @@ export const useAIProviderModels = (workspaceId: string | undefined) => {
   const query = useQuery(queryOptions)
 
   const refresh = async () => {
-    if (!workspaceId || isRefreshing) return
+    if (!workspaceId || isRefreshing) {
+      return
+    }
     setIsRefreshing(true)
     try {
       const fresh = await client.aiAgentsAPI.listAIProviderModelsAPI({
@@ -35,4 +37,3 @@ export const useAIProviderModels = (workspaceId: string | undefined) => {
     isRefreshing,
   }
 }
-

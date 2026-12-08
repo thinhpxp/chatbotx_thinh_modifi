@@ -11,6 +11,7 @@ const PROVIDER_FETCH_TIMEOUT_MS = 5000
 
 const OPENAI_EXCLUDED_PATTERN =
   /(embedding|whisper|tts|dall-e|moderation|realtime|audio|transcribe|sora|image)/i
+const GEMINI_MODEL_PREFIX_RE = /^models\//
 
 export type WorkspaceProviderModelsResult = {
   providers: Record<AIProvider, AiChatModelOption[]>
@@ -101,15 +102,18 @@ function parseGeminiModels(payload: unknown): AiChatModelOption[] {
       const methods = Array.isArray(item.supportedGenerationMethods)
         ? item.supportedGenerationMethods
         : []
-      if (!rawName || !methods.includes("generateContent")) {
+      if (!(rawName && methods.includes("generateContent"))) {
         return null
       }
-      const value = rawName.replace(/^models\//, "")
+      const value = rawName.replace(GEMINI_MODEL_PREFIX_RE, "")
       const displayName =
         typeof item.displayName === "string" ? item.displayName.trim() : ""
       return {
         value,
-        label: displayName && displayName !== value ? `${displayName} (${value})` : value,
+        label:
+          displayName && displayName !== value
+            ? `${displayName} (${value})`
+            : value,
       }
     })
     .filter((item): item is AiChatModelOption => item !== null)
@@ -185,6 +189,8 @@ async function fetchModelsForBuiltinProvider(
       return parseOpenAIStyleModels(data)
     }
     case aiProviders.enum.muse:
+      return []
+    default:
       return []
   }
 }

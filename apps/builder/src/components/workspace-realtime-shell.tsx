@@ -5,8 +5,8 @@ import { WhatsappCallPanel } from "@/features/integration-whatsapp/calling/voip/
 import { WhatsappCallRealtime } from "@/features/integration-whatsapp/calling/voip/whatsapp-call-realtime"
 import { WhatsappVoipCallProvider } from "@/features/integration-whatsapp/calling/voip/whatsapp-voip-call-context"
 import { WhatsappCallInfoSheet } from "@/features/messages/components/whatsapp-call-info-sheet"
-import { WorkspaceRealtimeProvider } from "@/features/realtime/workspace-realtime-provider"
 import { BrowserMessageNotifier } from "@/features/realtime/browser-message-notifier"
+import { WorkspaceRealtimeProvider } from "@/features/realtime/workspace-realtime-provider"
 
 type WorkspaceRealtimeShellProps = {
   realtimeEnabled: boolean

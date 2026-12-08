@@ -73,6 +73,9 @@ export function ModelPickerField<T extends FieldValues>({
       {(field) => {
         const currentValue = typeof field.value === "string" ? field.value : ""
         const currentLabel = optionMap.get(currentValue) || currentValue
+        const setModelValue = (nextValue: string) => {
+          field.onChange(nextValue as T[Path<T>])
+        }
 
         return (
           <div className="flex items-center gap-1.5">
@@ -80,7 +83,7 @@ export function ModelPickerField<T extends FieldValues>({
               <Input
                 className="flex-1"
                 onBlur={field.onBlur}
-                onChange={(e) => field.onChange(e.target.value)}
+                onChange={(e) => setModelValue(e.target.value)}
                 placeholder="model-id"
                 value={currentValue}
               />
@@ -119,7 +122,7 @@ export function ModelPickerField<T extends FieldValues>({
                       {showCustomOption && (
                         <CommandItem
                           onSelect={() => {
-                            field.onChange(trimmedSearch)
+                            setModelValue(trimmedSearch)
                             setSearch("")
                             setOpen(false)
                           }}
@@ -136,7 +139,7 @@ export function ModelPickerField<T extends FieldValues>({
                           key={option.value}
                           keywords={[option.label, option.value]}
                           onSelect={() => {
-                            field.onChange(option.value)
+                            setModelValue(option.value)
                             setSearch("")
                             setOpen(false)
                           }}
@@ -194,8 +197,11 @@ export function AgentModelFields({
   openaiCompatibleIntegrations,
 }: AgentModelFieldsProps) {
   const t = useTranslations()
-  const { data: liveModels, refresh, isRefreshing } =
-    useAIProviderModels(workspaceId)
+  const {
+    data: liveModels,
+    refresh,
+    isRefreshing,
+  } = useAIProviderModels(workspaceId)
 
   return (
     <>
@@ -207,7 +213,9 @@ export function AgentModelFields({
           aria-label={t("analytics.refresh")}
           className="h-7 gap-1 px-2 text-xs"
           disabled={isRefreshing}
-          onClick={() => void refresh()}
+          onClick={() => {
+            refresh()
+          }}
           size="sm"
           type="button"
           variant="ghost"

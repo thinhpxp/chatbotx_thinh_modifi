@@ -14,7 +14,9 @@ function playNotificationTone() {
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext })
         .webkitAudioContext
-    if (!AudioCtx) return
+    if (!AudioCtx) {
+      return
+    }
     const ctx = new AudioCtx()
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
@@ -28,7 +30,7 @@ function playNotificationTone() {
     osc.start()
     osc.stop(ctx.currentTime + 0.22)
     osc.onended = () => {
-      void ctx.close().catch(() => {})
+      ctx.close().catch(() => undefined)
     }
   } catch {
     // Ignore autoplay restrictions before user interaction
@@ -49,7 +51,7 @@ export function BrowserMessageNotifier() {
       return
     }
     const requestOnGesture = () => {
-      void Notification.requestPermission().catch(() => {})
+      Notification.requestPermission().catch(() => undefined)
     }
     window.addEventListener("pointerdown", requestOnGesture, { once: true })
     return () => {
