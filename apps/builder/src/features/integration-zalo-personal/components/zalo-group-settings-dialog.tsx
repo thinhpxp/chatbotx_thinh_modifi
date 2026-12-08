@@ -142,17 +142,17 @@ export function ZaloGroupSettingsDialog({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-2xl">
+        <DialogHeader className="shrink-0">
           <DialogTitle>
             {t("title")} — {account.name}
           </DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4 py-2">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto py-2 pr-1">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label className="text-xs">{t("receiveModeLabel")}</Label>
               <Select
                 onValueChange={(value) => {
@@ -162,7 +162,7 @@ export function ZaloGroupSettingsDialog({
                 }}
                 value={receiveMode}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -175,7 +175,7 @@ export function ZaloGroupSettingsDialog({
               </Select>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label className="text-xs">{t("defaultAiModeLabel")}</Label>
               <Select
                 onValueChange={(value) => {
@@ -185,7 +185,7 @@ export function ZaloGroupSettingsDialog({
                 }}
                 value={aiMode}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -203,7 +203,7 @@ export function ZaloGroupSettingsDialog({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label className="text-xs" htmlFor={prefixesInputId}>
               {t("prefixesLabel")}
             </Label>
@@ -218,11 +218,12 @@ export function ZaloGroupSettingsDialog({
             </span>
           </div>
 
-          <div className="flex items-center justify-between pt-2">
-            <span className="font-medium text-sm">
+          <div className="flex min-w-0 items-center justify-between gap-2 pt-2">
+            <span className="truncate font-medium text-sm">
               {tChannels("panelTitle")} ({groups.length})
             </span>
             <Button
+              className="shrink-0"
               disabled={syncGroupsMutation.isPending}
               onClick={() =>
                 syncGroupsMutation.mutate({ workspaceId, id: account.id })
@@ -240,12 +241,14 @@ export function ZaloGroupSettingsDialog({
             </Button>
           </div>
 
-          <div className="max-h-60 overflow-y-auto rounded-md border">
-            <Table>
+          <div className="max-h-60 min-w-0 shrink-0 overflow-y-auto rounded-md border">
+            <Table className="w-full table-fixed">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("groupColumn")}</TableHead>
-                  <TableHead className="w-24">{t("membersColumn")}</TableHead>
+                  <TableHead className="w-24 text-center">
+                    {t("membersColumn")}
+                  </TableHead>
                   <TableHead className="w-24 text-end">
                     {t("allowedColumn")}
                   </TableHead>
@@ -268,10 +271,13 @@ export function ZaloGroupSettingsDialog({
                 ) : (
                   groups.map((group) => (
                     <TableRow key={group.id}>
-                      <TableCell className="font-medium text-xs">
+                      <TableCell
+                        className="whitespace-normal break-words font-medium text-xs"
+                        title={group.name}
+                      >
                         {group.name}
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-xs">
+                      <TableCell className="text-center text-muted-foreground text-xs">
                         {group.memberCount}
                       </TableCell>
                       <TableCell className="text-end">
@@ -295,7 +301,7 @@ export function ZaloGroupSettingsDialog({
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0">
           <Button
             disabled={saveSettingsMutation.isPending}
             onClick={handleSave}
