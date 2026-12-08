@@ -186,9 +186,7 @@ export const channelGroupRepository = {
     const limit = Math.min(Math.max(input.limit ?? 50, 1), 100)
     const conditions = [
       eq(channelGroupModel.workspaceId, input.workspaceId),
-      input.inboxId
-        ? eq(channelGroupModel.inboxId, input.inboxId)
-        : undefined,
+      input.inboxId ? eq(channelGroupModel.inboxId, input.inboxId) : undefined,
       input.search?.trim()
         ? ilike(channelGroupModel.name, likeContains(input.search.trim()))
         : undefined,

@@ -89,7 +89,6 @@ import type { MessengerAuthValue } from "@chatbotx.io/integration-messenger"
 import type { ThreadsAuthValue } from "@chatbotx.io/integration-threads"
 import type { TiktokAuthValue } from "@chatbotx.io/integration-tiktok"
 import { toLogSafeError } from "@chatbotx.io/logger"
-import { resolveZaloPersonalGroupInbound } from "../../zalo-personal/group-inbound"
 import {
   RealtimeEventType,
   routeForConversation,
@@ -153,6 +152,7 @@ import {
   isInstagramViaFacebook,
   resolveIntegrationContextFromContactInbox,
 } from "../../services/integrations"
+import { resolveZaloPersonalGroupInbound } from "../../zalo-personal/group-inbound"
 import { isCommentReply, processCommentAutomation } from "./comment-automation"
 import type { CommentAutomationChannelType } from "./comment-automation/channel-type"
 import { resolveLiveComment } from "./comment-automation/live-comment"

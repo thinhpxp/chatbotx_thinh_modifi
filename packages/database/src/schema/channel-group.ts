@@ -54,9 +54,7 @@ export const channelGroupModel = pgTable(
     name: text().notNull(),
     avatar: text(),
     memberCount: integer().notNull().default(0),
-    aiTriggerMode: groupAiTriggerMode()
-      .notNull()
-      .default("mention_or_prefix"),
+    aiTriggerMode: groupAiTriggerMode().notNull().default("mention_or_prefix"),
     aiTriggerPrefixes: jsonb().$type<string[]>(),
     isAllowed: boolean().notNull().default(true),
     lastSyncedAt: timestamp(timestampConfig),

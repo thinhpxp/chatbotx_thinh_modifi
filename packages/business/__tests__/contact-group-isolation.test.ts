@@ -1,10 +1,8 @@
+import { macTrackingService } from "@chatbotx.io/analytics"
+import { contactInboxIsRealContactSQL } from "@chatbotx.io/database/queries"
+import { buildContactListWhere } from "@chatbotx.io/database/repositories"
 import { PgDialect } from "drizzle-orm/pg-core"
 import { describe, expect, it } from "vitest"
-import { macTrackingService } from "@chatbotx.io/analytics"
-import {
-  contactInboxIsRealContactSQL,
-} from "@chatbotx.io/database/queries"
-import { buildContactListWhere } from "@chatbotx.io/database/repositories"
 
 describe("contact group anchor isolation", () => {
   it("always constrains buildContactListWhere to kind = contact", () => {

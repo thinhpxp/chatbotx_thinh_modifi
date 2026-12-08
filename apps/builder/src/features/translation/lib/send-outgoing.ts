@@ -65,7 +65,7 @@ async function resolveGroupContentAttributes(props: {
   }
 
   if (Object.keys(attrs).length === 0) {
-    return undefined
+    return
   }
   if (props.isPrivateReply) {
     attrs.isPrivateReply = true

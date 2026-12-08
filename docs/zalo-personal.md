@@ -6,10 +6,10 @@ A personal Zalo account (a person's own Zalo, not a Zalo Official Account) used 
 
 Zalo has no API for personal accounts. The channel uses the community library [`zca-js`](https://github.com/RFS-ADRENO/zca-js) (MIT), which speaks Zalo Web's private protocol:
 
-- Zalo can change that protocol at any time and break the channel. The version is pinned (`zca-js: 2.2.0` in the `pnpm-workspace.yaml` catalog); upgrade deliberately and test against a real account.
+- Zalo can change that protocol at any time and break the channel. The version is pinned (`zca-js: 2.4.0` in the `pnpm-workspace.yaml` catalog); upgrade deliberately and test against a real account.
 - Zalo restricts or locks accounts that send a lot, message strangers, send many friend requests or look up many phone numbers. Nothing here enforces a quota beyond Zalo's own refusals (mapped to `RATE_LIMITED`). That includes broadcasts (see [Broadcasts](#broadcasts)).
 - Using an unofficial client may break Zalo's terms. That is a product decision, not a technical one.
-- `zca-js` is patched (`patches/zca-js@2.2.0.patch`, applied by pnpm): the QR login presents itself as Zalo Web, and the listener emits every socket frame as `raw_frame` for the old message sync. Re-apply the patch on an upgrade.
+- `zca-js` is patched (`patches/zca-js@2.4.0.patch`, applied by pnpm): the listener emits every socket frame as `raw_frame` for the old message sync. Re-apply the patch on an upgrade.
 - The old message sync runs Zalo's own sync crypto (a WebAssembly file from Zalo Web, see "Old message sync"), with the same caveats.
 
 ## What it does
@@ -17,7 +17,7 @@ Zalo has no API for personal accounts. The channel uses the community library [`
 | Area | Behavior |
 |---|---|
 | Connect | QR login driven by the worker (see below). Scanning an account the workspace already has renews its login on the same inbox. One account belongs to one workspace (`IntegrationZaloPersonal_zaloUserId_key`). |
-| Receive | 1:1 chats only: group messages, recalls and the owner's own "My Cloud" notes are dropped. Text, photo (HD link preferred), GIF, video, voice, file, sticker (`[sticker]`), link and contact card (as text), location. Media is copied to storage; when that fails (too large: > 25 MB, or Zalo slow) the message keeps Zalo's CDN link instead of being lost. Photos Zalo stores as JPEG XL (`/jxl/….jxl`, which browsers do not show) are fetched as JPEG (`/jpg/….jpg`, as Zalo Web does; `lib/media-url.ts`). |
+| Receive | 1:1 chats (`ThreadType.User`) and group chats (`ThreadType.Group`, controlled by `groupReceiveMode`: `all` \| `allowlist` \| `off`). Recalls and the owner's own "My Cloud" notes are dropped. Text, photo (HD link preferred), GIF, video, voice, file, sticker (`[sticker]`), link and contact card (as text), location, mentions, quotes, and `group_event` system events. Media is copied to storage; when that fails (too large: > 25 MB, or Zalo slow) the message keeps Zalo's CDN link instead of being lost. Photos Zalo stores as JPEG XL (`/jxl/….jxl`, which browsers do not show) are fetched as JPEG (`/jpg/….jpg`, as Zalo Web does; `lib/media-url.ts`). |
 | Owner's own messages | Messages the owner types on the phone or desktop arrive as echoes (`messageType: outgoing`, `incomingMessageEcho` on the `low` queue). They show in the inbox and run "Page" keyword rules (the SmaxAI "Keywords → tin của chính chủ" trigger). Echoes of ChatbotX's own sends are dropped (see "Echo dedup"). |
 | Send | Inbox, AI agents and flows: text (split at 2 000 characters), photos (albums of up to 10), GIF, files. Video and audio steps go out as files: Zalo Web's video message needs a thumbnail URL and its voice message a Zalo-hosted file. No buttons or quick replies. |
 | Flow policy | `packages/flow-config/src/channel-rules/policies/zalo-personal.ts`: text ≤ 640 characters (the product's card limit), every media step `noButtons` (publish rejects a button instead of dropping it). |
@@ -84,7 +84,7 @@ Imports the account's 1:1 chats of the last 90 days into its inbox: a contact pe
 3. Each batch is a file on Zalo's CDN (no credentials): `[uint32 length][chunk]…`. The first batch (`batchType` 2) carries the session key; every chunk is decrypted, zstd-decompressed (`node:zlib`) and decoded as protobuf (`Sync2.Conversation` / `Sync2.Message`, `proto.ts`). Batches are handled strictly in order. cmd 591 ends the session.
 4. People are named by Zalo "global ids"; `GET {profile}/api/gid/decrypt` turns them into uids (`ids.ts`).
 
-The decryption is Zalo's own WebAssembly build (`libzproto_wasm_bg.5ea0fb2c9af4a45bc7882b71307b6f83.wasm`, embedded in `zproto-wasm.ts` with its SHA-256) behind a typed port of its glue (`zproto.ts`). If Zalo changes the protocol, refresh both together from Zalo Web's `sync-v2-worker` bundle; `__tests__/phone-sync.test.ts` plays the phone's side with the same library. The zca-js patch (`patches/zca-js@2.2.0.patch`) adds the `raw_frame` event the channel reads. It leaves the QR login as zca-js ships it (`continue=https://zalo.me/pc`): a Zalo Web login (`continue=https://chat.zalo.me/`) is scanned but the phone never offers the confirm button, so the dialog goes "Scanned" → "The QR code expired" and no account can connect (seen on 2026-12-03, from Vietnamese addresses too).
+The decryption is Zalo's own WebAssembly build (`libzproto_wasm_bg.5ea0fb2c9af4a45bc7882b71307b6f83.wasm`, embedded in `zproto-wasm.ts` with its SHA-256) behind a typed port of its glue (`zproto.ts`). If Zalo changes the protocol, refresh both together from Zalo Web's `sync-v2-worker` bundle; `__tests__/phone-sync.test.ts` plays the phone's side with the same library. The zca-js patch (`patches/zca-js@2.4.0.patch`) adds the `raw_frame` event the channel reads. It leaves the QR login as zca-js ships it (`continue=https://zalo.me/pc`): a Zalo Web login (`continue=https://chat.zalo.me/`) is scanned but the phone never offers the confirm button, so the dialog goes "Scanned" → "The QR code expired" and no account can connect (seen on 2026-12-03, from Vietnamese addresses too).
 
 **Why the listener drives it.** Zalo allows one socket per account and the listener holds it. So the run's strategy is `listener` (`coexistJobStrategies`): `pickDueRuns` never picks it (`excludeChannels`), and every supervisor sweep lists the claimable runs of the accounts it holds and connected (`findClaimableRunsForIntegrations`), then runs `runZaloPersonalHistorySync` (`apps/worker/src/zalo-personal/history-sync.ts`) for each, one at a time per account:
 
@@ -129,6 +129,17 @@ A broadcast can be sent from one or more personal Zalo accounts (channel `zaloPe
 | `getHistorySync`, `setHistorySync` | `GET`/`PUT /v1/zalo-personal/{id}/history-sync` |
 | `testProxy` | `POST /v1/zalo-personal/proxy-tests` |
 | `setProxy` | `PUT /v1/zalo-personal/{id}/proxy` |
+| `updateGroupSettings` | `PATCH /v1/zalo-personal/{id}/group-settings` |
+| `listLiveGroups`, `syncLiveGroups` | `GET`/`POST /v1/zalo-personal/{id}/groups` (`/sync`) |
+| `channelGroups.*` | `GET /v1/channel-groups`, `GET`/`PATCH /v1/channel-groups/{id}`, `GET /v1/channel-groups/{id}/members`, `POST /v1/channel-groups/{id}/sync-members`, `POST /v1/channel-groups/{id}/members/{memberId}/promote` |
+
+## Group chats (Method B — Multi-Participant)
+
+Group conversations (`ThreadType.Group`) use dedicated `ChannelGroup` and `ChannelGroupMember` tables paired with a single technical Group Anchor (`Contact.kind = "group"`, `ContactInbox.sourceId = "group:<groupId>"`, `Conversation.groupId`), keeping CRM Contacts, Contact Filter, Broadcasts, and MAC billing isolated to `kind = "contact"`.
+
+- **Per-member identity & CRM linking:** Each incoming group message attaches `contentAttributes.groupSender` (`memberId`, `externalUserId`, `displayName`, `avatar`, `linkedContactId`) so the inbox renders per-member avatars/names without polluting CRM contacts. If a 1:1 `Contact` shares the same `externalUserId` on that inbox, it links automatically; agents can also promote any group member on demand via the right-hand member panel or `channelGroups.promoteMember`.
+- **Mentions, quotes, and group events:** Composer supports `@mention` member autocomplete (emitting UTF-16 `contentAttributes.mentions`) and quote-replies (`quoteMessageId` / `contentAttributes.quote`). Zalo socket `group_event` frames (`join`, `leave`, `remove_member`, `block_member`, `add_admin`, `remove_admin`, `update`, `update_avatar`) are queued as `zaloPersonalGroupEvent` on the `low` queue, update member rosters, and write centered system activity rows.
+- **AI & automation gating (`mention_or_prefix` default):** In group conversations, AI Agent / Keyword / Global Router / Product Match replies are gated by `evaluateGroupAutomationTrigger` (`ChannelGroup.aiTriggerMode` overriding `IntegrationZaloPersonal.groupAiTriggerMode`: `mention_or_prefix` | `all` | `off`, default prefixes `["/ai", "/bot", "!bot"]`). Group AI history prefixes participant names as `[Display Name]: <text>` and AI replies automatically quote the triggering participant message.
 
 Proxy: `testProxy` is `POST /v1/zalo-personal/proxy-tests`, `setProxy` is `PUT /v1/zalo-personal/{id}/proxy` (errors `zaloPersonalProxyFailed` 400, `tooManyRequests` 429, plus Zalo's below); `startQrLogin` takes `accountId` to re-scan an account through its proxy; `list`/`get` return `proxy` and `lastError: proxy_unreachable`.
 
@@ -141,7 +152,8 @@ Zalo's refusals map to `zaloPersonalSessionExpired` (409), `zaloPersonalRateLimi
 3. Deploy the builder.
 4. Per-channel proxy (no migration: it lives in `auth`): deploy the worker and the builder together, then remove `ZALO_PERSONAL_PROXY_URL` from every environment; it is no longer read. Accounts connected while it was set now reach Zalo from the server's own address until someone sets their proxy; Zalo may sign some out (scan again), and old message sync waits for a proxy.
 5. Old message sync: apply `20261202102210_add_zalo_personal_history_sync` (adds `zaloPersonal` to the `coexistChannel` enum and the two `coexist*` columns) before the worker and builder that use it.
+6. Group chats: apply `20261208114516_add_channel_groups` (adds `ChannelGroup`, `ChannelGroupMember`, `Contact.kind`, `Conversation.groupId`, and `IntegrationZaloPersonal` group settings) before deploying the worker and builder.
 
 ## Not supported (yet)
 
-Group chats, sending stickers or voice messages, message recalls and reactions, buttons and quick replies, Bot API triggers specific to Zalo personal, old group chat history.
+Sending stickers or voice messages, message recalls and reactions, buttons and quick replies, Bot API triggers specific to Zalo personal, old group chat history sync.

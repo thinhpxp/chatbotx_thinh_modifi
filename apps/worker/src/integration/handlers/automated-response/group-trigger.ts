@@ -9,6 +9,7 @@ import type {
 } from "@chatbotx.io/database/types"
 
 const DEFAULT_GROUP_AI_PREFIXES = ["/ai", "/bot", "!bot"]
+const LEADING_WHITESPACE_RE = /^\s/
 
 export type GroupAutomationTriggerResult = {
   allowed: boolean
@@ -69,7 +70,7 @@ function matchAndStripPrefix(
       continue
     }
     const rest = trimmed.slice(prefix.length)
-    if (rest.length > 0 && !/^\s/.test(rest)) {
+    if (rest.length > 0 && !LEADING_WHITESPACE_RE.test(rest)) {
       continue
     }
     return rest.trim()
@@ -142,13 +143,15 @@ export async function evaluateGroupAutomationTrigger({
     }
   }
 
-  const prefixes =
-    group?.aiTriggerPrefixes && group.aiTriggerPrefixes.length > 0
-      ? group.aiTriggerPrefixes
-      : integration?.groupAiTriggerPrefixes &&
-          integration.groupAiTriggerPrefixes.length > 0
-        ? integration.groupAiTriggerPrefixes
-        : DEFAULT_GROUP_AI_PREFIXES
+  let prefixes = DEFAULT_GROUP_AI_PREFIXES
+  if (group?.aiTriggerPrefixes && group.aiTriggerPrefixes.length > 0) {
+    prefixes = group.aiTriggerPrefixes
+  } else if (
+    integration?.groupAiTriggerPrefixes &&
+    integration.groupAiTriggerPrefixes.length > 0
+  ) {
+    prefixes = integration.groupAiTriggerPrefixes
+  }
 
   const strippedText = matchAndStripPrefix(triggerMessage?.text, prefixes)
   if (strippedText !== null) {
@@ -173,7 +176,7 @@ export function buildGroupReplyAttributes(
   > | null,
 ): Record<string, unknown> | undefined {
   if (!(conversation.groupId && triggerMessage?.sourceId)) {
-    return undefined
+    return
   }
 
   const attrs = readContentAttributes(triggerMessage)

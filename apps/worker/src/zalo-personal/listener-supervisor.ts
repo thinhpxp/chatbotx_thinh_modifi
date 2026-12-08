@@ -339,17 +339,19 @@ export class ZaloPersonalListenerSupervisor {
           })
         },
         onGroupEvent: (event) => {
-          this.deps.enqueueGroupEvent?.(target, event).catch((error: unknown) => {
-            this.deps.log.error(
-              {
-                err: error,
-                integrationId: target.id,
-                groupId: event.groupId,
-                eventType: event.eventType,
-              },
-              "Queueing a Zalo personal group event failed",
-            )
-          })
+          this.deps
+            .enqueueGroupEvent?.(target, event)
+            .catch((error: unknown) => {
+              this.deps.log.error(
+                {
+                  err: error,
+                  integrationId: target.id,
+                  groupId: event.groupId,
+                  eventType: event.eventType,
+                },
+                "Queueing a Zalo personal group event failed",
+              )
+            })
         },
         onUploadDone: (upload) => {
           this.deps.recordUploadDone(target, upload).catch((error: unknown) => {

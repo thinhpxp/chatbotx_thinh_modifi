@@ -392,22 +392,23 @@ export default function ConversationItem({
               <TooltipTrigger
                 render={
                   <span>
-                    {isGroupConversation ? (
+                    {isGroupConversation && (
                       <UsersRoundIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                    ) : isComment ? (
+                    )}
+                    {!isGroupConversation && isComment && (
                       <MessageSquareTextIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                    ) : (
+                    )}
+                    {!(isGroupConversation || isComment) && (
                       <MessageCircleIcon className="size-3.5 shrink-0 text-muted-foreground" />
                     )}
                   </span>
                 }
               />
               <TooltipContent align="center" side="top">
-                {isGroupConversation
-                  ? t("channelGroups.groupBadge")
-                  : isComment
-                    ? t("fields.comment.label")
-                    : t("fields.directMessage.label")}
+                {isGroupConversation && t("channelGroups.groupBadge")}
+                {!isGroupConversation && isComment && t("fields.comment.label")}
+                {!(isGroupConversation || isComment) &&
+                  t("fields.directMessage.label")}
               </TooltipContent>
             </Tooltip>
           </div>

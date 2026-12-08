@@ -3,7 +3,10 @@ import {
   MAX_CONVERSATION_HISTORY,
   systemFunctionNames,
 } from "@chatbotx.io/ai"
-import { aiContextService, formatGroupHistoryText } from "@chatbotx.io/ai/server"
+import {
+  aiContextService,
+  formatGroupHistoryText,
+} from "@chatbotx.io/ai/server"
 import { automatedResponseService } from "@chatbotx.io/automated-response"
 import {
   aiAgentService,
@@ -36,14 +39,14 @@ import { logger } from "../../../lib/logger"
 import { TRIGGER_MESSAGE_LOOKBACK_MS } from "../shared/trigger-message"
 import { triggerDefaultReplyFlow } from "./default-reply"
 import {
-  buildGroupReplyAttributes,
-  evaluateGroupAutomationTrigger,
-} from "./group-trigger"
-import {
   runGlobalRouter,
   shouldRunGlobalRouterAfterAutomatedResponse,
   shouldStopAutomatedResponseAfterGlobalRouter,
 } from "./global-router"
+import {
+  buildGroupReplyAttributes,
+  evaluateGroupAutomationTrigger,
+} from "./group-trigger"
 import { replyWithMatchingProducts } from "./product-search"
 import { runAgentReply } from "./run-agent-reply"
 

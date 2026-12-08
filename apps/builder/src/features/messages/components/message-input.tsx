@@ -587,6 +587,8 @@ export const MessageInput = () => {
     selectedMediaFiles,
     setReplyToMessage,
     updateSendQueue,
+    trackedMentions,
+    isGroupConversation,
   ])
 
   const selectMention = useCallback(
@@ -910,18 +912,22 @@ export const MessageInput = () => {
           )}
           {replyToMessage && (
             <div className="mx-2.5 mb-1 flex items-start gap-2 rounded-lg border-primary bg-muted px-3 py-2 text-sm">
-              {isGroupConversation ? (
+              {isGroupConversation && (
                 <QuoteIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
-              ) : isPrivateReply ? (
+              )}
+              {!isGroupConversation && isPrivateReply && (
                 <LockIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
-              ) : (
+              )}
+              {!(isGroupConversation || isPrivateReply) && (
                 <ReplyIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
               )}
               <span className="flex-1 truncate text-muted-foreground">
                 {isGroupConversation &&
-                (replyToMessage.contentAttributes as {
-                  groupSender?: { displayName?: string }
-                } | null)?.groupSender?.displayName ? (
+                (
+                  replyToMessage.contentAttributes as {
+                    groupSender?: { displayName?: string }
+                  } | null
+                )?.groupSender?.displayName ? (
                   <span className="me-1 font-medium text-foreground">
                     {t("channelGroups.replyingTo", {
                       name:
@@ -983,7 +989,8 @@ export const MessageInput = () => {
                       if (isGroupConversation) {
                         const next = extractActiveMentionQuery(
                           event.target.value,
-                          event.target.selectionStart ?? event.target.value.length,
+                          event.target.selectionStart ??
+                            event.target.value.length,
                         )
                         setActiveMention(next)
                         setMentionActiveIndex(0)

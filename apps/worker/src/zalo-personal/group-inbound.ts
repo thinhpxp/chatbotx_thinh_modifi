@@ -93,7 +93,8 @@ const loadCachedGroupDetails = async ({
     }
     const fetchedMember =
       memberId && details.members.length > 0
-        ? (details.members.find((m) => m.uid === memberId) ?? details.members[0])
+        ? (details.members.find((m) => m.uid === memberId) ??
+          details.members[0])
         : null
     if (fetchedMember && memberCacheKey) {
       await distributedStore
@@ -179,9 +180,7 @@ export async function resolveZaloPersonalGroupInbound(props: {
       auth: integrationRow.auth as ZaloPersonalAuthValue,
       memberId: senderUid,
       needGroupFetch: !existingGroup,
-      needMemberFetch: Boolean(
-        senderUid && (!existingMember || !existingMember.avatar),
-      ),
+      needMemberFetch: Boolean(senderUid && !existingMember?.avatar),
     },
   )
 
@@ -208,7 +207,12 @@ export async function resolveZaloPersonalGroupInbound(props: {
   if (senderUid && incomingMessage) {
     const isCreator = liveGroup?.creatorId === senderUid
     const isAdmin = liveGroup?.adminIds?.includes(senderUid) ?? false
-    const role = isCreator ? "owner" : isAdmin ? "admin" : undefined
+    let role: "owner" | "admin" | undefined
+    if (isCreator) {
+      role = "owner"
+    } else if (isAdmin) {
+      role = "admin"
+    }
     const displayName =
       liveMember?.displayName ||
       rawSender?.name ||

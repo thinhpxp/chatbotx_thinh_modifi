@@ -6,7 +6,12 @@ import {
   type MessageHandlers,
   type OutgoingAttachment,
 } from "@chatbotx.io/sdk"
-import { type AttachmentSource, type Mention, type SendMessageQuote, ThreadType } from "zca-js"
+import {
+  type AttachmentSource,
+  type Mention,
+  type SendMessageQuote,
+  ThreadType,
+} from "zca-js"
 import { toZaloPersonalChannelError } from "../../lib/error-mapper"
 import {
   loadOutgoingAttachment,
@@ -89,7 +94,7 @@ const toZaloMentions = (
 ): Mention[] | undefined => {
   const raw = contentAttributes?.mentions
   if (!Array.isArray(raw) || raw.length === 0) {
-    return undefined
+    return
   }
   const items: Mention[] = []
   for (const item of raw) {
@@ -113,13 +118,13 @@ const toZaloQuote = (
 ): SendMessageQuote | undefined => {
   const raw = contentAttributes?.quote
   if (!raw || typeof raw !== "object") {
-    return undefined
+    return
   }
   const q = raw as Record<string, unknown>
   const msgId = typeof q.msgId === "string" ? q.msgId : ""
   const uidFrom = typeof q.senderId === "string" ? q.senderId : ""
   if (!(msgId && uidFrom)) {
-    return undefined
+    return
   }
   const ts =
     typeof q.ts === "number" || typeof q.ts === "string"
@@ -142,7 +147,7 @@ const filterMentionsForChunk = (
   textLength: number,
 ): Mention[] | undefined => {
   if (!mentions || mentions.length === 0) {
-    return undefined
+    return
   }
   const valid = mentions.filter(
     (m) => m.pos >= 0 && m.pos + m.len <= textLength,

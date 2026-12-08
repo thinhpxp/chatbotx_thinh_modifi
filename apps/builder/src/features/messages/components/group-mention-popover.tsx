@@ -37,6 +37,9 @@ export type GroupMentionMemberOption = {
   role: "owner" | "admin" | "member"
 }
 
+const WHITESPACE_CHAR_RE = /\s/
+const NEWLINE_CHAR_RE = /[\n\r]/
+
 export function extractActiveMentionQuery(
   text: string,
   cursorPosition: number,
@@ -49,11 +52,14 @@ export function extractActiveMentionQuery(
   if (atIndex === -1) {
     return null
   }
-  if (atIndex > 0 && !/\s/.test(beforeCursor[atIndex - 1] ?? "")) {
+  if (
+    atIndex > 0 &&
+    !WHITESPACE_CHAR_RE.test(beforeCursor[atIndex - 1] ?? "")
+  ) {
     return null
   }
   const query = beforeCursor.slice(atIndex + 1)
-  if (/[\n\r]/.test(query) || query.length > 40) {
+  if (NEWLINE_CHAR_RE.test(query) || query.length > 40) {
     return null
   }
   return { atIndex, query }
@@ -116,7 +122,9 @@ export function useGroupMentionOptions(props: {
         limit: 100,
       },
     }),
-    enabled: Boolean(props.workspaceId && props.groupId && props.query !== null),
+    enabled: Boolean(
+      props.workspaceId && props.groupId && props.query !== null,
+    ),
   })
 
   if (props.query === null) {
@@ -180,7 +188,10 @@ export function GroupMentionPopover({
           type="button"
         >
           <Avatar className="size-6 shrink-0">
-            <AvatarImage alt={member.displayName} src={member.avatar ?? undefined} />
+            <AvatarImage
+              alt={member.displayName}
+              src={member.avatar ?? undefined}
+            />
             <AvatarFallback className="text-[10px]">
               {member.displayName.slice(0, 2).toUpperCase()}
             </AvatarFallback>

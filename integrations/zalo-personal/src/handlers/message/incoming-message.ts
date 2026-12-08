@@ -503,7 +503,7 @@ export const receiveMessage: MessageHandlers<ZaloPersonalAuthValue>["receiveMess
         // Group conversations keep group profile on the anchor; individual names
         // stay on `zaloGroupSender` / `ChannelGroupMember`. For 1:1, the sender
         // name of the owner's own message is the owner's, not the contact's.
-        ...(!isGroup && !payload.fromSelf && payload.senderName
+        ...(!(isGroup || payload.fromSelf) && payload.senderName
           ? { firstName: payload.senderName }
           : {}),
       },

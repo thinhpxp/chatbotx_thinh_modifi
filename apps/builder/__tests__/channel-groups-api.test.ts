@@ -119,8 +119,18 @@ describe("channelGroups API helpers", () => {
       creatorId: "u-owner",
       adminIds: ["u-admin"],
       members: [
-        { uid: "u-owner", displayName: "Owner", zaloName: "OwnerZ", avatar: null },
-        { uid: "u-admin", displayName: "Admin", zaloName: null, avatar: "https://avatar/a.png" },
+        {
+          uid: "u-owner",
+          displayName: "Owner",
+          zaloName: "OwnerZ",
+          avatar: null,
+        },
+        {
+          uid: "u-admin",
+          displayName: "Admin",
+          zaloName: null,
+          avatar: "https://avatar/a.png",
+        },
       ],
     })
     mocks.updateGroupSettings.mockResolvedValue({

@@ -3,7 +3,9 @@ import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
 
 export const channelGroupIdParam = z.object({
-  id: zodBigintAsString().describe("Channel group id from `channelGroups.list`."),
+  id: zodBigintAsString().describe(
+    "Channel group id from `channelGroups.list`.",
+  ),
 })
 
 export const listChannelGroupsPublicRequest = z.object({
@@ -33,7 +35,9 @@ export const updateChannelGroupPublicRequest = channelGroupIdParam.extend({
   isAllowed: z
     .boolean()
     .optional()
-    .describe("Allow or block incoming messages when the inbox is in allowlist mode."),
+    .describe(
+      "Allow or block incoming messages when the inbox is in allowlist mode.",
+    ),
   aiTriggerMode: groupAiTriggerModes
     .optional()
     .describe(
@@ -77,10 +81,9 @@ export const listChannelGroupMembersPublicRequest = channelGroupIdParam.extend({
     .describe("Number of members to skip for pagination (default 0)."),
 })
 
-export const promoteChannelGroupMemberPublicRequest = channelGroupIdParam.extend(
-  {
+export const promoteChannelGroupMemberPublicRequest =
+  channelGroupIdParam.extend({
     memberId: zodBigintAsString().describe(
       "Member id from `channelGroups.listMembers`.",
     ),
-  },
-)
+  })

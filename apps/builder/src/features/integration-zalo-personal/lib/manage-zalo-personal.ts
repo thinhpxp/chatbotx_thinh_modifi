@@ -628,8 +628,7 @@ export async function syncZaloPersonalLiveGroups(
       name: live.name || prior?.name || live.groupId,
       avatar: live.avatar ?? null,
       memberCount: live.totalMember,
-      isAllowed:
-        prior?.isAllowed ?? (row.groupReceiveMode === "allowlist" ? false : true),
+      isAllowed: prior?.isAllowed ?? row.groupReceiveMode !== "allowlist",
       lastSyncedAt: now,
       metadata: {
         ...(prior?.metadata ?? {}),

@@ -63,7 +63,9 @@ export const channelGroupMemberResource = z.object({
   displayName: z.string().describe("Member display name in the group."),
   zaloName: z.string().nullable().describe("Zalo account name, if known."),
   avatar: z.string().nullable().describe("Member avatar URL, if known."),
-  role: channelGroupMemberRoles.describe("Role in the group: owner/admin/member."),
+  role: channelGroupMemberRoles.describe(
+    "Role in the group: owner/admin/member.",
+  ),
   linkedContactId: z
     .string()
     .nullable()

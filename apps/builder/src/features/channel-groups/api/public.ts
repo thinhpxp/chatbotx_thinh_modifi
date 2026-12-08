@@ -59,7 +59,8 @@ export const channelGroupsPublicRouter = {
       method: "GET",
       path: "/v1/channel-groups/{id}",
       summary: "Get channel group",
-      description: "Returns a single channel group and its automation settings.",
+      description:
+        "Returns a single channel group and its automation settings.",
       tags: ["Conversations"],
     })
     .input(channelGroupIdParam)

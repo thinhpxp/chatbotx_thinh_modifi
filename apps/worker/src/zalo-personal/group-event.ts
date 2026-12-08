@@ -33,15 +33,15 @@ const formatGroupEventText = (
     case "add_admin":
       return names ? `${names} was made group admin` : "Group admin updated"
     case "remove_admin":
-      return names
-        ? `${names} is no longer group admin`
-        : "Group admin updated"
+      return names ? `${names} is no longer group admin` : "Group admin updated"
     case "update":
       return event.groupName
         ? `Group name changed to ${event.groupName}`
         : "Group info updated"
     case "update_avatar":
       return "Group avatar updated"
+    default:
+      return "Group activity updated"
   }
 }
 
@@ -117,8 +117,7 @@ export async function handleZaloPersonalGroupEvent(
         ),
       )
       break
-    case "update":
-    case "update_avatar":
+    default:
       break
   }
 

@@ -405,21 +405,25 @@ export const MessageItem = (props: MessageItemProps) => {
                     className="wrap-break-word whitespace-pre-line font-sans"
                     dir={translation ? "auto" : undefined}
                   >
-                    {isDeleted ? (
+                    {isDeleted && (
                       <span className="text-xs italic">
                         {t("messageDeleted")}
                       </span>
-                    ) : !translation?.mainText && mentionSpans.length > 0 ? (
-                      <MentionHighlightedText
-                        mentions={mentionSpans}
-                        text={message.text ?? ""}
-                      />
-                    ) : (
-                      <FormattedText
-                        {...textFormatting}
-                        text={translation?.mainText ?? message.text ?? ""}
-                      />
                     )}
+                    {!(isDeleted || translation?.mainText) &&
+                      mentionSpans.length > 0 && (
+                        <MentionHighlightedText
+                          mentions={mentionSpans}
+                          text={message.text ?? ""}
+                        />
+                      )}
+                    {!isDeleted &&
+                      (translation?.mainText || mentionSpans.length === 0) && (
+                        <FormattedText
+                          {...textFormatting}
+                          text={translation?.mainText ?? message.text ?? ""}
+                        />
+                      )}
                   </pre>
                   {!isDeleted && translation?.footer}
                 </div>
@@ -549,9 +553,7 @@ export const MessageItem = (props: MessageItemProps) => {
             onEditingChange={setIsEditing}
           />
         )}
-        {!isComment &&
-          !isEditing &&
-          !isDeleted &&
+        {!(isComment || isEditing || isDeleted) &&
           variant !== "full" &&
           props.onQuote && (
             <Tooltip>
@@ -1187,10 +1189,10 @@ const RenderContentAttributes = (
   const threadControlContext = getThreadControlContextCard(
     message.contentAttributes,
   )
-  const groupSender = parseGroupSender(message.contentAttributes)
-  const quoteEntity = parseQuoteEntity(message.contentAttributes)
-  const mentionSpans = parseMentionSpans(message.contentAttributes)
-  const groupEventEntity = parseGroupEventEntity(message.contentAttributes)
+  const _groupSender = parseGroupSender(message.contentAttributes)
+  const _quoteEntity = parseQuoteEntity(message.contentAttributes)
+  const _mentionSpans = parseMentionSpans(message.contentAttributes)
+  const _groupEventEntity = parseGroupEventEntity(message.contentAttributes)
   if (threadControlContext) {
     return <ThreadControlContextCard data={threadControlContext} />
   }
@@ -1373,8 +1375,7 @@ function parseQuoteEntity(contentAttributes: unknown): QuoteMeta | null {
     typeof raw.senderName === "string" && raw.senderName.trim()
       ? raw.senderName
       : null
-  const text =
-    typeof raw.text === "string" && raw.text.trim() ? raw.text : null
+  const text = typeof raw.text === "string" && raw.text.trim() ? raw.text : null
   if (!(senderName || text || raw.msgId)) {
     return null
   }
@@ -1416,7 +1417,9 @@ function parseGroupEventEntity(
       ? (rawEventType as GroupEventKind)
       : "generic"
   const rawActors = Array.isArray(attrs.actorNames)
-    ? attrs.actorNames.filter((name): name is string => typeof name === "string")
+    ? attrs.actorNames.filter(
+        (name): name is string => typeof name === "string",
+      )
     : []
   return {
     eventType,
@@ -1474,7 +1477,7 @@ function QuotedMessagePreview({
   defaultLabel: string
 }) {
   return (
-    <div className="mb-1.5 rounded-md border-s-2 border-current/40 bg-black/5 px-2 py-1 text-xs dark:bg-white/10">
+    <div className="mb-1.5 rounded-md border-current/40 border-s-2 bg-black/5 px-2 py-1 text-xs dark:bg-white/10">
       {quote.senderName && (
         <div className="truncate font-semibold">{quote.senderName}</div>
       )}
@@ -1493,7 +1496,14 @@ function GroupSystemEventRow({
   const t = useTranslations("channelGroups")
   const key = GROUP_EVENT_MESSAGE_KEYS[event.eventType]
   const label =
-    fallbackText && !event.actors && (event.eventType === "join" || event.eventType === "leave" || event.eventType === "remove_member" || event.eventType === "block_member" || event.eventType === "add_admin" || event.eventType === "remove_admin")
+    fallbackText &&
+    !event.actors &&
+    (event.eventType === "join" ||
+      event.eventType === "leave" ||
+      event.eventType === "remove_member" ||
+      event.eventType === "block_member" ||
+      event.eventType === "add_admin" ||
+      event.eventType === "remove_admin")
       ? fallbackText
       : t(key, { actors: event.actors || "..." })
 

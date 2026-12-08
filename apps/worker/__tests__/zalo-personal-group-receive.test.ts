@@ -26,7 +26,9 @@ vi.mock("@chatbotx.io/business", async (importOriginal) => {
 
 vi.mock("@chatbotx.io/integration-zalo-personal", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@chatbotx.io/integration-zalo-personal")>()
+    await importOriginal<
+      typeof import("@chatbotx.io/integration-zalo-personal")
+    >()
   return {
     ...original,
     integration: {

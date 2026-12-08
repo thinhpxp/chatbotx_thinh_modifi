@@ -48,7 +48,9 @@ export function GroupMembersList({
   const syncMutation = useMutation(
     orpc.channelGroupsAPI.syncMembers.mutationOptions({
       onSuccess: async (result) => {
-        toast.success(t("syncedMembersSuccess", { count: result.syncedMembers }))
+        toast.success(
+          t("syncedMembersSuccess", { count: result.syncedMembers }),
+        )
         await Promise.all([
           queryClient.invalidateQueries({
             queryKey: orpc.channelGroupsAPI.listMembers.key(),
@@ -115,15 +117,17 @@ export function GroupMembersList({
         />
       </div>
 
-      {membersQuery.isLoading ? (
+      {membersQuery.isLoading && (
         <div className="flex items-center justify-center py-4 text-muted-foreground">
           <Loader2Icon className="size-4 animate-spin" />
         </div>
-      ) : members.length === 0 ? (
+      )}
+      {!membersQuery.isLoading && members.length === 0 && (
         <p className="py-3 text-center text-muted-foreground text-xs">
           {t("noMembers")}
         </p>
-      ) : (
+      )}
+      {!membersQuery.isLoading && members.length > 0 && (
         <div className="flex max-h-96 flex-col gap-2 overflow-y-auto pr-1">
           {members.map((member) => (
             <MemberRow
@@ -166,7 +170,10 @@ function MemberRow({
     <div className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2">
       <div className="flex min-w-0 items-center gap-2">
         <Avatar className="size-7 shrink-0">
-          <AvatarImage alt={member.displayName} src={member.avatar ?? undefined} />
+          <AvatarImage
+            alt={member.displayName}
+            src={member.avatar ?? undefined}
+          />
           <AvatarFallback className="text-[10px]">
             {member.displayName.slice(0, 2).toUpperCase()}
           </AvatarFallback>

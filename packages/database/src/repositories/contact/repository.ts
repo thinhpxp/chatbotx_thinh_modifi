@@ -172,7 +172,10 @@ export const contactRepository = {
     tx: DatabaseClient = db,
   ) {
     return tx.query.contactModel
-      .findFirst({ where: { ...input, kind: "contact" }, columns: { id: true } })
+      .findFirst({
+        where: { ...input, kind: "contact" },
+        columns: { id: true },
+      })
       .then((contact) => contact ?? null)
   },
   /**

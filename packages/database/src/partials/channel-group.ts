@@ -6,11 +6,7 @@ export type ChannelGroupMemberRole = z.infer<typeof channelGroupMemberRoles>
 export const groupReceiveModes = z.enum(["all", "allowlist", "off"])
 export type GroupReceiveMode = z.infer<typeof groupReceiveModes>
 
-export const groupAiTriggerModes = z.enum([
-  "mention_or_prefix",
-  "all",
-  "off",
-])
+export const groupAiTriggerModes = z.enum(["mention_or_prefix", "all", "off"])
 export type GroupAiTriggerMode = z.infer<typeof groupAiTriggerModes>
 
 export const DEFAULT_GROUP_AI_TRIGGER_PREFIXES = [

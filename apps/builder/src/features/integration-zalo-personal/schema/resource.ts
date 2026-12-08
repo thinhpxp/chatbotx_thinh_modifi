@@ -47,10 +47,14 @@ export const zaloPersonalAccountResource = z.object({
   createdAt: z.date(),
   groupReceiveMode: groupReceiveModes
     .optional()
-    .describe("Group receive mode for this account: `all`, `allowlist`, or `off`."),
+    .describe(
+      "Group receive mode for this account: `all`, `allowlist`, or `off`.",
+    ),
   groupAiTriggerMode: groupAiTriggerModes
     .optional()
-    .describe("Default AI trigger mode in groups: `mention_or_prefix`, `all`, or `off`."),
+    .describe(
+      "Default AI trigger mode in groups: `mention_or_prefix`, `all`, or `off`.",
+    ),
   groupAiTriggerPrefixes: z
     .array(z.string())
     .optional()

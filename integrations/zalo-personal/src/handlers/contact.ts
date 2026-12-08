@@ -68,10 +68,12 @@ export const fetchZaloGroupInfo = async (
   const response = await api.getGroupInfo(groupId)
   const raw = response?.gridInfoMap?.[groupId]
   if (!raw) {
-    return undefined
+    return
   }
   const memberIds = Array.isArray(raw.memVerList)
-    ? raw.memVerList.map((entry) => String(entry).split("_")[0] ?? "").filter(Boolean)
+    ? raw.memVerList
+        .map((entry) => String(entry).split("_")[0] ?? "")
+        .filter(Boolean)
     : []
   return {
     groupId: String(raw.groupId || groupId),

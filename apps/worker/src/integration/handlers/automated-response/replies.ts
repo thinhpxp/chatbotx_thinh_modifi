@@ -831,7 +831,11 @@ async function runAIReply(
     const groupContextPrompt = conversation.groupId
       ? "[Group chat context: Messages may be prefixed with [Sender Name]: to identify participants. Address the person who asked you and keep replies concise.]"
       : null
-    const completePrompt = [promptWithSummary, adContextPrompt, groupContextPrompt]
+    const completePrompt = [
+      promptWithSummary,
+      adContextPrompt,
+      groupContextPrompt,
+    ]
       .filter(Boolean)
       .join("\n\n")
 

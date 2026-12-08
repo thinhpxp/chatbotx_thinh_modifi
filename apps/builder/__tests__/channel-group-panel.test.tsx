@@ -70,9 +70,12 @@ vi.mock("@/features/chat/store/chat-store-provider", () => ({
       updateConversation: mocks.updateConversation,
     }),
 }))
-vi.mock("@/features/integration-zalo-personal/components/use-invalidate-zalo-personal", () => ({
-  useInvalidateZaloPersonal: () => vi.fn(),
-}))
+vi.mock(
+  "@/features/integration-zalo-personal/components/use-invalidate-zalo-personal",
+  () => ({
+    useInvalidateZaloPersonal: () => vi.fn(),
+  }),
+)
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
   useQuery: (opts: { queryKey: unknown[] }) => {
@@ -87,7 +90,11 @@ vi.mock("@tanstack/react-query", () => ({
   },
   useMutation: (opts: { key?: string; actionName?: string }) => {
     if (opts.actionName === "promoteMember") {
-      return { mutate: mocks.mutatePromoteMember, isPending: false, variables: undefined }
+      return {
+        mutate: mocks.mutatePromoteMember,
+        isPending: false,
+        variables: undefined,
+      }
     }
     if (opts.actionName === "syncMembers") {
       return { mutate: mocks.mutateSyncMembers, isPending: false }
@@ -102,15 +109,21 @@ vi.mock("@/lib/orpc/query", () => ({
   orpc: {
     channelGroupsAPI: {
       get: {
-        queryOptions: (o: unknown) => ({ queryKey: ["channelGroups", "get", o] }),
+        queryOptions: (o: unknown) => ({
+          queryKey: ["channelGroups", "get", o],
+        }),
         key: () => ["channelGroups", "get"],
       },
       list: {
-        queryOptions: (o: unknown) => ({ queryKey: ["channelGroups", "list", o] }),
+        queryOptions: (o: unknown) => ({
+          queryKey: ["channelGroups", "list", o],
+        }),
         key: () => ["channelGroups", "list"],
       },
       listMembers: {
-        queryOptions: (o: unknown) => ({ queryKey: ["channelGroups", "listMembers", o] }),
+        queryOptions: (o: unknown) => ({
+          queryKey: ["channelGroups", "listMembers", o],
+        }),
         key: () => ["channelGroups", "listMembers"],
       },
       update: {
@@ -146,7 +159,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   if (root) {
-    await act(async () => {
+    await act(() => {
       root?.unmount()
     })
     root = null
@@ -161,15 +174,17 @@ describe("ChannelGroupInboxPanel & ZaloGroupSettingsDialog", () => {
     document.body.appendChild(container)
     root = createRoot(container)
 
-    await act(async () => {
+    await act(() => {
       root?.render(
         <ChannelGroupInboxPanel
-          conversation={{
-            id: "conv-1",
-            workspaceId: "ws-1",
-            groupId: "grp-1",
-            group: mocks.groupData,
-          } as never}
+          conversation={
+            {
+              id: "conv-1",
+              workspaceId: "ws-1",
+              groupId: "grp-1",
+              group: mocks.groupData,
+            } as never
+          }
           workspaceId="ws-1"
         />,
       )
@@ -179,7 +194,9 @@ describe("ChannelGroupInboxPanel & ZaloGroupSettingsDialog", () => {
     expect(container.textContent).toContain("Lan Chủ Nhóm")
     expect(container.textContent).toContain("Hùng Khách")
 
-    const crmLink = container.querySelector('a[href="/space/ws-1/contacts?contactId=c-100"]')
+    const crmLink = container.querySelector(
+      'a[href="/space/ws-1/contacts?contactId=c-100"]',
+    )
     expect(crmLink).not.toBeNull()
 
     const saveButtons = Array.from(container.querySelectorAll("button")).filter(
@@ -187,7 +204,7 @@ describe("ChannelGroupInboxPanel & ZaloGroupSettingsDialog", () => {
     )
     expect(saveButtons).toHaveLength(1)
 
-    await act(async () => {
+    await act(() => {
       saveButtons[0]?.click()
     })
     expect(mocks.mutatePromoteMember).toHaveBeenCalledWith({
@@ -202,7 +219,7 @@ describe("ChannelGroupInboxPanel & ZaloGroupSettingsDialog", () => {
     document.body.appendChild(container)
     root = createRoot(container)
 
-    await act(async () => {
+    await act(() => {
       root?.render(
         <ZaloGroupSettingsDialog
           account={{
@@ -235,7 +252,7 @@ describe("ChannelGroupInboxPanel & ZaloGroupSettingsDialog", () => {
       (btn) => btn.textContent?.includes("saveSettings"),
     )
     expect(saveBtn).toBeDefined()
-    await act(async () => {
+    await act(() => {
       saveBtn?.click()
     })
 

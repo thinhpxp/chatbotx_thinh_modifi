@@ -186,7 +186,9 @@ export function ContactDetailPane({
   const resolvedConversation = activeListConversation ?? activeConversation
   const isGroupConversation = Boolean(
     resolvedConversation?.groupId ||
-      (resolvedConversation && "group" in resolvedConversation && resolvedConversation.group),
+      (resolvedConversation &&
+        "group" in resolvedConversation &&
+        resolvedConversation.group),
   )
 
   return (

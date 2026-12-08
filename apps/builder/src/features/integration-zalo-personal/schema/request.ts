@@ -115,5 +115,7 @@ export const zaloPersonalUpdateGroupSettingsRequest =
       .array(z.string().trim().min(1).max(32))
       .max(20)
       .optional()
-      .describe("Default command prefixes in groups (e.g. `[\"/ai\", \"/bot\", \"!bot\"]`)."),
+      .describe(
+        'Default command prefixes in groups (e.g. `["/ai", "/bot", "!bot"]`).',
+      ),
   })

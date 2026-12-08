@@ -1902,6 +1902,20 @@ chatbotx zalo-personal history-sync set <id> --enabled true   # import old 1:1 c
 chatbotx zalo-personal history-sync get <id>                  # progress: run.phase, run.status, chatsDone/chatsTotal, importedMessageCount
 chatbotx zalo-personal proxy test --proxyUrl http://user:pass@203.0.113.7:3128   # ok + latencyMs, or reason (authFailed, unreachable, …)
 chatbotx zalo-personal proxy set <id> --proxyUrl http://user:pass@203.0.113.7:3128  # the channel's own proxy (needed for history-sync); --proxyUrl null removes it
+chatbotx zalo-personal group-settings update <id> --groupReceiveMode allowlist --groupAiTriggerMode mention_or_prefix
+chatbotx zalo-personal groups list <id>           # fetch live Zalo groups joined by this account
+chatbotx zalo-personal groups sync <id>           # sync live Zalo groups into local channelGroups
+```
+
+### `channel-groups`
+
+```bash
+chatbotx channel-groups list [--inboxId <id>] [--search <name>]
+chatbotx channel-groups get <id>
+chatbotx channel-groups update <id> --isAllowed true --aiTriggerMode mention_or_prefix
+chatbotx channel-groups members <id> [--search <name>] [--includeLeft true]
+chatbotx channel-groups sync-members <id>
+chatbotx channel-groups members promote <id> --memberId <memberId>
 ```
 
 The non-derived names come from `COMMAND_NAME_OVERRIDES` in `apps/cli/src/openapi-loader.ts`.

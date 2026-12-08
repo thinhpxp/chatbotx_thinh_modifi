@@ -42,12 +42,15 @@ vi.mock("@/features/chat/store/chat-store-provider", () => ({
       clearManuallyUnread: vi.fn(),
     }),
 }))
-vi.mock("@/features/workspaces/provider/workspace-display-settings-provider", () => ({
-  useTimeDisplayFormat: () => ({
-    formatClock: () => "10:00",
-    formatDateTime: () => "2026-01-01 10:00",
+vi.mock(
+  "@/features/workspaces/provider/workspace-display-settings-provider",
+  () => ({
+    useTimeDisplayFormat: () => ({
+      formatClock: () => "10:00",
+      formatDateTime: () => "2026-01-01 10:00",
+    }),
   }),
-}))
+)
 vi.mock("@/features/media-library/components/media-library-trigger", () => ({
   MediaLibraryTrigger: () => null,
 }))
@@ -63,18 +66,27 @@ vi.mock("@/features/conversations/utils/ad-badge", () => ({
   adBadgeLabelKey: () => "fields.adReferral.ads",
   googleAdsBadgeLabelKey: () => "fields.adReferral.googleAds",
 }))
-vi.mock("@/features/integration-whatsapp/calling/voip/whatsapp-voip-call-context", () => ({
-  useOptionalWhatsappVoipCallContext: () => null,
-}))
-vi.mock("@/features/conversations/queries/resolve-last-message-preview", () => ({
-  resolveLastMessagePreview: (m: { text?: string | null } | undefined) =>
-    m?.text ?? "",
-  resolveCallPreviewKind: () => undefined,
-}))
-vi.mock("@/features/translation/components/outgoing-translation-status", () => ({
-  OutgoingTranslationStatus: () => null,
-  useOutgoingTranslationStatus: () => null,
-}))
+vi.mock(
+  "@/features/integration-whatsapp/calling/voip/whatsapp-voip-call-context",
+  () => ({
+    useOptionalWhatsappVoipCallContext: () => null,
+  }),
+)
+vi.mock(
+  "@/features/conversations/queries/resolve-last-message-preview",
+  () => ({
+    resolveLastMessagePreview: (m: { text?: string | null } | undefined) =>
+      m?.text ?? "",
+    resolveCallPreviewKind: () => undefined,
+  }),
+)
+vi.mock(
+  "@/features/translation/components/outgoing-translation-status",
+  () => ({
+    OutgoingTranslationStatus: () => null,
+    useOutgoingTranslationStatus: () => null,
+  }),
+)
 
 import ConversationItem from "@/features/conversations/conversation-item"
 import { MessageItem } from "@/features/messages/components/message-item"
@@ -84,7 +96,7 @@ let root: Root | null = null
 
 afterEach(async () => {
   if (root) {
-    await act(async () => {
+    await act(() => {
       root?.unmount()
     })
     root = null
@@ -186,7 +198,7 @@ describe("Group UI rendering in ConversationItem & MessageItem", () => {
       ],
     } as unknown as ListConversationItemResource
 
-    await act(async () => {
+    await act(() => {
       root?.render(
         <ConversationItem
           assigneeOptionNameByValue={new Map()}
@@ -207,68 +219,72 @@ describe("Group UI rendering in ConversationItem & MessageItem", () => {
     document.body.appendChild(container)
     root = createRoot(container)
 
-    await act(async () => {
+    await act(() => {
       root?.render(
         <>
           <MessageItem
-            message={{
-              id: "m-1",
-              conversationId: "conv-1",
-              workspaceId: "ws-1",
-              contactInboxId: "ci-1",
-              messageType: "incoming",
-              contentType: "text",
-              type: "message",
-              senderType: "contact",
-              senderId: null,
-              sourceId: "zm-1",
-              text: "Chào @Lan check đơn nhé",
-              attachments: [],
-              contentAttributes: {
-                groupSender: {
-                  externalUserId: "u-1",
-                  displayName: "Minh Anh",
-                  avatar: "https://example.com/minh.png",
+            message={
+              {
+                id: "m-1",
+                conversationId: "conv-1",
+                workspaceId: "ws-1",
+                contactInboxId: "ci-1",
+                messageType: "incoming",
+                contentType: "text",
+                type: "message",
+                senderType: "contact",
+                senderId: null,
+                sourceId: "zm-1",
+                text: "Chào @Lan check đơn nhé",
+                attachments: [],
+                contentAttributes: {
+                  groupSender: {
+                    externalUserId: "u-1",
+                    displayName: "Minh Anh",
+                    avatar: "https://example.com/minh.png",
+                  },
+                  quote: {
+                    msgId: "zm-0",
+                    senderName: "Lan",
+                    text: "Cho xin mã đơn",
+                  },
+                  mentions: [{ uid: "u-2", pos: 5, len: 4 }],
                 },
-                quote: {
-                  msgId: "zm-0",
-                  senderName: "Lan",
-                  text: "Cho xin mã đơn",
-                },
-                mentions: [{ uid: "u-2", pos: 5, len: 4 }],
-              },
-              attributes: null,
-              deletedAt: null,
-              sendError: null,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            } as never}
+                attributes: null,
+                deletedAt: null,
+                sendError: null,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+              } as never
+            }
           />
           <MessageItem
-            message={{
-              id: "m-2",
-              conversationId: "conv-1",
-              workspaceId: "ws-1",
-              contactInboxId: "ci-1",
-              messageType: "system",
-              contentType: "text",
-              type: "message",
-              senderType: "bot",
-              senderId: null,
-              sourceId: null,
-              text: "Minh Anh joined",
-              attachments: [],
-              contentAttributes: {
-                type: "group_event",
-                eventType: "join",
-                actorNames: ["Minh Anh"],
-              },
-              attributes: null,
-              deletedAt: null,
-              sendError: null,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            } as never}
+            message={
+              {
+                id: "m-2",
+                conversationId: "conv-1",
+                workspaceId: "ws-1",
+                contactInboxId: "ci-1",
+                messageType: "system",
+                contentType: "text",
+                type: "message",
+                senderType: "bot",
+                senderId: null,
+                sourceId: null,
+                text: "Minh Anh joined",
+                attachments: [],
+                contentAttributes: {
+                  type: "group_event",
+                  eventType: "join",
+                  actorNames: ["Minh Anh"],
+                },
+                attributes: null,
+                deletedAt: null,
+                sendError: null,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+              } as never
+            }
           />
         </>,
       )
@@ -278,6 +294,8 @@ describe("Group UI rendering in ConversationItem & MessageItem", () => {
     expect(container.textContent).toContain("Lan")
     expect(container.textContent).toContain("Cho xin mã đơn")
     expect(container.textContent).toContain("@Lan")
-    expect(container.textContent).toContain('groupEvents.join:{"actors":"Minh Anh"}')
+    expect(container.textContent).toContain(
+      'groupEvents.join:{"actors":"Minh Anh"}',
+    )
   })
 })

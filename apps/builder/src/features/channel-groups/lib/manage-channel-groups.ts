@@ -2,7 +2,10 @@ import {
   channelGroupService,
   integrationZaloPersonalService,
 } from "@chatbotx.io/business"
-import { ChatbotXException, notFoundException } from "@chatbotx.io/business/errors"
+import {
+  ChatbotXException,
+  notFoundException,
+} from "@chatbotx.io/business/errors"
 import type { ChannelGroupMemberRole } from "@chatbotx.io/database/partials"
 import type { ZaloPersonalAuthValue } from "@chatbotx.io/integration-zalo-personal"
 import { toZaloPersonalRequestError } from "@/features/integration-zalo-personal/lib/manage-zalo-personal"
@@ -134,12 +137,12 @@ export async function syncWorkspaceChannelGroupMembers(input: {
   const syncedUids = new Set<string>()
   for (const member of details.members) {
     syncedUids.add(member.uid)
-    const role: ChannelGroupMemberRole =
-      details.creatorId === member.uid
-        ? "owner"
-        : adminSet.has(member.uid)
-          ? "admin"
-          : "member"
+    let role: ChannelGroupMemberRole = "member"
+    if (details.creatorId === member.uid) {
+      role = "owner"
+    } else if (adminSet.has(member.uid)) {
+      role = "admin"
+    }
     await channelGroupService.upsertMember({
       workspaceId: input.workspaceId,
       inboxId: group.inboxId,
