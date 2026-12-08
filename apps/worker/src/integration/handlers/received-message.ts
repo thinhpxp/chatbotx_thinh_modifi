@@ -6,6 +6,7 @@ import {
   type ChannelPostCommentSettings,
   type ContactInboxTrackingData,
   type ContactInboxWithContact,
+  channelGroupService,
   channelPostService,
   commentAutomationService,
   contactInboxPostService,
@@ -88,6 +89,7 @@ import type { MessengerAuthValue } from "@chatbotx.io/integration-messenger"
 import type { ThreadsAuthValue } from "@chatbotx.io/integration-threads"
 import type { TiktokAuthValue } from "@chatbotx.io/integration-tiktok"
 import { toLogSafeError } from "@chatbotx.io/logger"
+import { resolveZaloPersonalGroupInbound } from "../../zalo-personal/group-inbound"
 import {
   RealtimeEventType,
   routeForConversation,
@@ -537,17 +539,29 @@ export const receiveMessage = async (
     return null
   }
 
+  const groupResolution = await resolveZaloPersonalGroupInbound({
+    inbox,
+    integrationRow,
+    contactSourceId: incomingContact.sourceId,
+    incomingMessage: rawIncomingMessage ?? null,
+  })
+  if (groupResolution.handled && groupResolution.drop) {
+    return null
+  }
+
   // Label resolution only reads the raw text (direction correction never
   // changes it) and the workspace, so it can overlap the contact lookup.
   const [detected, postbackButtonLabel] = await Promise.all([
-    detectContactAndConversation({
-      incomingContact,
-      incomingMessage: rawIncomingMessage ?? undefined,
-      inbox,
-      integrationRow,
-      source: resolveContactSource(parsedMessage.referral, referralSource),
-      existingContactMatch,
-    }),
+    groupResolution.handled
+      ? Promise.resolve(groupResolution.detected)
+      : detectContactAndConversation({
+          incomingContact,
+          incomingMessage: rawIncomingMessage ?? undefined,
+          inbox,
+          integrationRow,
+          source: resolveContactSource(parsedMessage.referral, referralSource),
+          existingContactMatch,
+        }),
     resolvePostbackButtonLabel({
       postbackAction,
       buttonTitle: parsedMessage.buttonTitle,
@@ -558,6 +572,9 @@ export const receiveMessage = async (
   if (!detected) {
     throw new SdkException("Unable to resolve contact and conversation")
   }
+  const effectiveRawIncomingMessage = groupResolution.handled
+    ? groupResolution.incomingMessage
+    : rawIncomingMessage
   const {
     contactInbox,
     conversation: detectedConversation,
@@ -576,22 +593,26 @@ export const receiveMessage = async (
     ? await resolveStepInputSkipLabel({
         challengeId: stepInputSkipChallengeId,
         conversation,
-        message: rawIncomingMessage,
+        message: effectiveRawIncomingMessage,
         buttonTitle: parsedMessage.buttonTitle,
       })
     : null
   const tapButtonLabel = postbackButtonLabel ?? stepInputSkipLabel
   // A new contact's click was already read and saved while creating it; an
   // existing contact's is looked up here (gated, best effort, saved by itself).
-  if (!isNewContact && rawIncomingMessage) {
+  if (
+    !isNewContact &&
+    contact.kind !== "group" &&
+    effectiveRawIncomingMessage
+  ) {
     await lookupAndPersistGoogleClick({
       inbox,
       contactInbox,
-      incomingMessage: rawIncomingMessage,
+      incomingMessage: effectiveRawIncomingMessage,
     })
   }
   const directedIncomingMessage = correctStoryReplyDirectionForNewContact(
-    rawIncomingMessage,
+    effectiveRawIncomingMessage,
     isNewContact,
   )
   // A cart or product question is named before the message is saved, so the
@@ -622,7 +643,11 @@ export const receiveMessage = async (
   // feeds the libphonenumber extractor (would otherwise false-positive on
   // long order/ticket IDs in templated outbound messages).
   let contactInfoCaptureTypes: ContactInfoCaptureInfoType[] = []
-  if (incomingMessage?.text && incomingMessage.messageType !== "outgoing") {
+  if (
+    contact.kind !== "group" &&
+    incomingMessage?.text &&
+    incomingMessage.messageType !== "outgoing"
+  ) {
     try {
       const extracted = await updateContactFromMessage({
         contactId: contactInbox.contactId,
@@ -1497,6 +1522,7 @@ const emitMessageReceived = ({
   inbox,
   contactInbox,
   conversationId,
+  isGroup,
   message,
   inbound,
   isFirstIncomingMessage,
@@ -1506,6 +1532,7 @@ const emitMessageReceived = ({
   inbox: InboxModel
   contactInbox: ContactInboxModel
   conversationId: string
+  isGroup: boolean
   message: SavedMessage
   inbound: boolean
   isFirstIncomingMessage: boolean
@@ -1519,6 +1546,7 @@ const emitMessageReceived = ({
     conversationId,
     channel: inbox.channel,
     inboxId: inbox.id,
+    isGroup,
     occurredAt: message.createdAt,
     sourceId: message.sourceId ?? undefined,
     origin: inbound ? "inbound" : undefined,
@@ -1676,6 +1704,7 @@ const persistMessage = async (
       inbox,
       contactInbox,
       conversationId: conversation.id,
+      isGroup: Boolean(conversation.groupId),
       message,
       inbound,
       isFirstIncomingMessage,
@@ -3242,6 +3271,26 @@ const createNewContactAndContactInbox = async (props: {
         },
       },
     })
+  }
+
+  if (
+    inbox.channel === "zaloPersonal" &&
+    newContact.kind !== "group" &&
+    contactInbox.sourceId
+  ) {
+    await channelGroupService
+      .linkContactToMatchingMembers({
+        workspaceId: inbox.workspaceId,
+        inboxId: inbox.id,
+        externalUserId: contactInbox.sourceId,
+        contactId: newContact.id,
+      })
+      .catch((error) => {
+        logger.warn(
+          { err: error, contactId: newContact.id, inboxId: inbox.id },
+          "Linking new Zalo personal contact to group members failed",
+        )
+      })
   }
 
   return { contactInbox, contact: newContact, conversation, isNewContact: true }

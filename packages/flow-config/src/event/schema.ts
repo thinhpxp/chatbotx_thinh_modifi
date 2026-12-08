@@ -21,6 +21,7 @@ export const eventContextSchema = z.object({
   contactInboxId: z.string().optional(),
   inboxId: z.string().optional(),
   sequenceStepId: z.string().optional(),
+  isGroup: z.boolean().optional(),
   /**
    * The contact's channel-side id (`ContactInbox.sourceId`) — a Messenger PSID,
    * an IGSID, a WhatsApp `wa_id`. NOT the provider *message* id: that is
@@ -166,6 +167,7 @@ export const receivedPayloadSchema = z.object({
   contactInboxId: z.string(),
   channel: z.string(),
   inboxId: z.string(),
+  isGroup: z.boolean().optional(),
   sourceId: z.string().optional(),
   occurredAt: z.date(),
   // `message:received` is also emitted for outbound delivery-status echoes

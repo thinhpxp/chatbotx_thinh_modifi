@@ -20,6 +20,8 @@ vi.mock("@chatbotx.io/integration-zalo-personal", async () => {
   return {
     integration: { runAction, actions: {} },
     normalizeZaloPhoneNumber: actual.normalizeZaloPhoneNumber,
+    isZaloGroupSourceId: (sourceId: string | null | undefined) =>
+      Boolean(sourceId?.startsWith("group:")),
   }
 })
 
@@ -224,5 +226,17 @@ describe("zaloPersonalFriendRequest", () => {
     runAction.mockRejectedValue(new Error("blocked"))
     const result = await zaloPersonalFriendRequest(props(friendStep()))
     expect(result.status).toBe("error")
+  })
+
+  it("routes to error when targeting a group conversation sourceId", async () => {
+    const result = await zaloPersonalFriendRequest(
+      props(friendStep(), {
+        channel: "zaloPersonal",
+        inboxId: "inbox-zalo",
+        sourceId: "group:999",
+      }),
+    )
+    expect(result.status).toBe("error")
+    expect(runAction).not.toHaveBeenCalled()
   })
 })

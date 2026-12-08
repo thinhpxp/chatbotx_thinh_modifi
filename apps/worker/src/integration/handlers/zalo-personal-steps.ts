@@ -8,6 +8,7 @@ import type {
   ZaloPersonalFriendRequestStepSchema,
 } from "@chatbotx.io/flow-config"
 import {
+  isZaloGroupSourceId,
   normalizeZaloPhoneNumber,
   type ZaloPersonalAuthValue,
   integration as zaloPersonalIntegration,
@@ -216,6 +217,11 @@ export async function zaloPersonalFriendRequest(
       : await renderText(props, step.zaloUserId)
   if (!userId) {
     return failed("No Zalo user id to send the request to")
+  }
+  if (isZaloGroupSourceId(userId)) {
+    return failed(
+      "Cannot send a friend request to a group conversation; target a specific Zalo user id",
+    )
   }
   const message = await renderText(props, step.message)
   if (!message) {
