@@ -107,6 +107,7 @@ export {
   type ContactInboxScope,
   contactInboxHasDmSQL,
   contactInboxInteractedWithin24hSQL,
+  contactInboxIsRealContactSQL,
 } from "./predicates"
 export {
   DEFAULT_FILTER_TIMEZONE,

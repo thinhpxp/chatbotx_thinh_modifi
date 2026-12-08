@@ -208,6 +208,7 @@ vi.mock("@chatbotx.io/database/queries", () => ({
       (condition) => (condition as { field?: unknown }).field === field,
     ) ?? false,
   contactInboxHasDmSQL: () => ({ RAW: "has-dm" }),
+  contactInboxIsRealContactSQL: () => ({ RAW: "is-real-contact" }),
   isDirectConversationSql: () => ({ RAW: "is-direct" }),
   contactInboxInteractedWithin24hSQL: mocks.contactInboxInteractedWithin24hSQL,
   pruneEmailPhoneFilterConditions: (

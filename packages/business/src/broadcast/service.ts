@@ -61,6 +61,7 @@ import {
   contactFilterUsesField,
   contactInboxHasDmSQL,
   contactInboxInteractedWithin24hSQL,
+  contactInboxIsRealContactSQL,
   pruneEmailPhoneFilterConditions,
   usesRestrictedFields,
 } from "@chatbotx.io/database/queries"
@@ -3109,6 +3110,7 @@ class BroadcastService extends BaseService {
 
     return and(
       inArray(contactInboxModel.inboxId, inboxIds),
+      contactInboxIsRealContactSQL(),
       contactFilter
         ? buildContactInboxContactFilterSQL({
             contactIdColumn: contactInboxModel.contactId,

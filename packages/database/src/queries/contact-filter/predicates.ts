@@ -8,6 +8,7 @@ import {
 } from "../../partials"
 import {
   contactInboxModel,
+  contactModel,
   conversationModel,
   messageModel,
 } from "../../schema"
@@ -38,6 +39,10 @@ export const contactInboxInteractedWithin24hSQL = (): SQL =>
  */
 export const contactInboxHasDmSQL = (): SQL =>
   sql`EXISTS (SELECT 1 FROM ${conversationModel} WHERE ${conversationModel.contactId} = ${contactInboxModel.contactId} AND ${conversationModel.sourceId} IS NULL)`
+
+/** Excludes channel group anchor rows (`Contact.kind = 'group'`) from contact-inbox CRM/broadcast scans. */
+export const contactInboxIsRealContactSQL = (): SQL =>
+  sql`EXISTS (SELECT 1 FROM ${contactModel} WHERE ${contactModel.id} = ${contactInboxModel.contactId} AND ${contactModel.kind} = 'contact')`
 
 export type ContactInboxScope = {
   /** Contact must have a contact-inbox on one of these inboxes. Omit for any inbox. */

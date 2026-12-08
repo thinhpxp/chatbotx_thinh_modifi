@@ -172,7 +172,7 @@ export const contactRepository = {
     tx: DatabaseClient = db,
   ) {
     return tx.query.contactModel
-      .findFirst({ where: input, columns: { id: true } })
+      .findFirst({ where: { ...input, kind: "contact" }, columns: { id: true } })
       .then((contact) => contact ?? null)
   },
   /**
@@ -200,7 +200,7 @@ export const contactRepository = {
       return []
     }
     return await tx.query.contactModel.findMany({
-      where: { workspaceId: input.workspaceId, OR: matches },
+      where: { workspaceId: input.workspaceId, kind: "contact", OR: matches },
       columns: { id: true, email: true, phoneNumber: true },
       orderBy: { id: "asc" },
     })
@@ -210,7 +210,7 @@ export const contactRepository = {
     tx: DatabaseClient = db,
   ) {
     return tx.query.contactModel.findFirst({
-      where: input,
+      where: { ...input, kind: "contact" },
       with: PUBLIC_CONTACT_RELATIONS,
     })
   },
@@ -226,7 +226,7 @@ export const contactRepository = {
   ) {
     const { where, limit, orderBy } = input
     const data = await tx.query.contactModel.findMany({
-      where,
+      where: { ...where, kind: "contact" },
       limit,
       orderBy,
       with: PUBLIC_CONTACT_RELATIONS,

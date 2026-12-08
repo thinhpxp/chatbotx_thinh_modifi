@@ -35,6 +35,7 @@ export const macMessageOutPayloadSchema = z.object({
     contactInboxId: z.string().optional(),
     inboxId: z.string().optional(),
     channel: z.string(),
+    isGroup: z.boolean().optional(),
   }),
   occurredAt: z.union([z.string(), z.date()]),
   action: z.object({
@@ -52,5 +53,6 @@ export const macMessageInPayloadSchema = z.object({
   // Arrives as an ISO string once the event round-trips through the bus.
   occurredAt: z.union([z.string(), z.date()]),
   sourceId: z.string().nullish(),
+  isGroup: z.boolean().optional(),
 })
 export type MacMessageInPayload = z.infer<typeof macMessageInPayloadSchema>

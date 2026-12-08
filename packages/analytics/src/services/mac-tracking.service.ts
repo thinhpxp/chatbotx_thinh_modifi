@@ -172,7 +172,8 @@ export class MacTrackingService {
   async trackMessageOut(
     payloads: MacMessageOutPayload[],
   ): Promise<Map<string, number>> {
-    const resolved = await this.resolveOutPayloads(payloads)
+    const filtered = payloads.filter((payload) => !payload.context.isGroup)
+    const resolved = await this.resolveOutPayloads(filtered)
     if (resolved.length === 0) {
       return new Map()
     }
@@ -195,12 +196,13 @@ export class MacTrackingService {
   async trackMessageIn(
     payloads: MacMessageInPayload[],
   ): Promise<Map<string, number>> {
-    if (payloads.length === 0) {
+    const filtered = payloads.filter((payload) => !payload.isGroup)
+    if (filtered.length === 0) {
       return new Map()
     }
 
     const events: MacInputEvent[] = []
-    for (const payload of payloads) {
+    for (const payload of filtered) {
       events.push({
         workspaceId: payload.workspaceId,
         contactId: payload.contactId,
@@ -216,7 +218,8 @@ export class MacTrackingService {
 
   async trackMessageOutHourly(payloads: MacMessageOutPayload[]): Promise<void> {
     try {
-      const resolved = await this.resolveOutPayloads(payloads)
+      const filtered = payloads.filter((payload) => !payload.context.isGroup)
+      const resolved = await this.resolveOutPayloads(filtered)
       if (resolved.length === 0) {
         return
       }
@@ -245,7 +248,11 @@ export class MacTrackingService {
 
   async trackMessageInHourly(payloads: MacMessageInPayload[]): Promise<void> {
     try {
-      const rows = payloads.map((payload) => {
+      const filtered = payloads.filter((payload) => !payload.isGroup)
+      if (filtered.length === 0) {
+        return
+      }
+      const rows = filtered.map((payload) => {
         const occurredAt = coerceOccurredAt(payload.occurredAt)
         return {
           workspaceId: payload.workspaceId,
