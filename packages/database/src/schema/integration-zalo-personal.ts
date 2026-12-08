@@ -8,10 +8,16 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 import {
+  DEFAULT_GROUP_AI_TRIGGER_PREFIXES,
+  type GroupAiTriggerMode,
+  type GroupReceiveMode,
+} from "../partials/channel-group"
+import {
   bigintAsString,
   sharedColumns,
   timestampConfig,
 } from "../partials/shared"
+import { groupAiTriggerMode, groupReceiveMode } from "./channel-group"
 import { inboxModel } from "./inbox"
 import { workspaceModel } from "./workspace"
 
@@ -39,6 +45,21 @@ export const integrationZaloPersonalModel = pgTable(
     coexistEnabled: boolean().notNull().default(false),
     /** When false, the AI ignores the synced history (see Messenger's column). */
     coexistAiReadsSyncedHistory: boolean().notNull().default(false),
+    /** Group receive policy for this personal Zalo account. */
+    groupReceiveMode: groupReceiveMode()
+      .$type<GroupReceiveMode>()
+      .notNull()
+      .default("all"),
+    /** Default automation trigger mode in Zalo groups. */
+    groupAiTriggerMode: groupAiTriggerMode()
+      .$type<GroupAiTriggerMode>()
+      .notNull()
+      .default("mention_or_prefix"),
+    /** Command prefixes that wake AI/automation in groups when not @mentioned. */
+    groupAiTriggerPrefixes: jsonb()
+      .$type<string[]>()
+      .notNull()
+      .default([...DEFAULT_GROUP_AI_TRIGGER_PREFIXES]),
     workspaceId: bigintAsString()
       .notNull()
       .references(() => workspaceModel.id, {

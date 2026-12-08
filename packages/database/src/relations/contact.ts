@@ -54,5 +54,9 @@ export const contactRelations = defineRelationsPart(schema, (r) => ({
       from: r.contactModel.id,
       to: r.contactInboxModel.contactId,
     }),
+    groupMemberships: r.many.channelGroupMemberModel({
+      from: r.contactModel.id,
+      to: r.channelGroupMemberModel.linkedContactId,
+    }),
   },
 }))

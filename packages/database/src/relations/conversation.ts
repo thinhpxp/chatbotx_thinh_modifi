@@ -26,6 +26,10 @@ export const conversationRelations = defineRelationsPart(schema, (r) => ({
       to: r.contactModel.id,
       optional: false,
     }),
+    group: r.one.channelGroupModel({
+      from: r.conversationModel.groupId,
+      to: r.channelGroupModel.id,
+    }),
     conversationParticipants: r.many.conversationParticipantModel({
       from: r.conversationModel.id,
       to: r.conversationParticipantModel.conversationId,

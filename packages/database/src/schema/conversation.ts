@@ -16,6 +16,7 @@ import {
 } from "../partials/shared"
 import type { ConversationTranslationState } from "../partials/translation"
 import { userModel } from "./auth-user"
+import { channelGroupModel } from "./channel-group"
 import { contactModel } from "./contact"
 import { inboxTeamModel } from "./inbox-team"
 import { workspaceModel } from "./workspace"
@@ -56,6 +57,10 @@ export const conversationModel = pgTable(
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
+    groupId: bigintAsString().references(() => channelGroupModel.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
     sourceId: text(),
     lastStep: text(),
     currentStep: text(),
@@ -89,6 +94,9 @@ export const conversationModel = pgTable(
       .on(table.contactId)
       .where(sql`${table.sourceId} IS NULL`),
     index("Conversation_contactId_idx").on(table.contactId),
+    index("Conversation_groupId_idx")
+      .on(table.groupId)
+      .where(sql`${table.groupId} IS NOT NULL`),
     // The comment threads of one post: a post's comments live on one conversation
     // per commenter, all sharing `sourceId = externalPostId`. The trailing
     // columns match the read order (newest-active first), so one post's threads

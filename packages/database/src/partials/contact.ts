@@ -1,6 +1,9 @@
 import { contactIdentifierFilterFields } from "@chatbotx.io/utils/contact-identifier"
 import z from "zod"
 
+export const contactKinds = z.enum(["contact", "group"])
+export type ContactKind = z.infer<typeof contactKinds>
+
 export const contactSources = z.enum([
   "inboundMessage",
   "webchat",

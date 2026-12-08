@@ -24,5 +24,13 @@ export const workspaceRelations = defineRelationsPart(schema, (r) => ({
       from: r.workspaceModel.id,
       to: r.workspaceApiTokenModel.workspaceId,
     }),
+    channelGroups: r.many.channelGroupModel({
+      from: r.workspaceModel.id,
+      to: r.channelGroupModel.workspaceId,
+    }),
+    channelGroupMembers: r.many.channelGroupMemberModel({
+      from: r.workspaceModel.id,
+      to: r.channelGroupMemberModel.workspaceId,
+    }),
   },
 }))

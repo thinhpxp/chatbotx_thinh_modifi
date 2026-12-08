@@ -78,7 +78,10 @@ export const HEAVY_WORKSPACE_TABLES = [
   "MessageTranslation",
   // Child of Conversation (cascade), so it drains before it.
   "ConversationParticipant",
+  // Child of ChannelGroup (cascade) and Contact (SET NULL), drains before both.
+  "ChannelGroupMember",
   "Conversation",
+  "ChannelGroup",
   "Contact",
 ] as const
 

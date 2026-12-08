@@ -10,13 +10,18 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core"
-import { genderTypes } from "../partials"
+import { type ContactKind, contactKinds, genderTypes } from "../partials"
 import {
   bigintAsString,
   sharedColumns,
   timestampConfig,
 } from "../partials/shared"
 import { workspaceModel } from "./workspace"
+
+export const contactKind = pgEnum(
+  "contactKind",
+  contactKinds.options as [ContactKind, ...ContactKind[]],
+)
 
 export const gender = pgEnum(
   "gender",
@@ -37,6 +42,7 @@ export const contactModel = pgTable(
   "Contact",
   {
     ...sharedColumns,
+    kind: contactKind().notNull().default("contact"),
     avatar: text(),
     phoneNumber: text(),
     email: text(),
@@ -82,6 +88,11 @@ export const contactModel = pgTable(
     ),
     index("idx_contact_workspace_created_at").on(
       table.workspaceId,
+      table.createdAt,
+    ),
+    index("idx_contact_workspace_kind_created_at").on(
+      table.workspaceId,
+      table.kind,
       table.createdAt,
     ),
     // Covers the identifier→id equality lookup used by

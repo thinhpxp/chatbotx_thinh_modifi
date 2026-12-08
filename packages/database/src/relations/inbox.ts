@@ -53,6 +53,10 @@ export const inboxRelations = defineRelationsPart(schema, (r) => ({
       from: r.inboxModel.id,
       to: r.contactInboxModel.inboxId,
     }),
+    channelGroups: r.many.channelGroupModel({
+      from: r.inboxModel.id,
+      to: r.channelGroupModel.inboxId,
+    }),
     broadcastTargets: r.many.broadcastTargetModel({
       from: r.inboxModel.id,
       to: r.broadcastTargetModel.inboxId,

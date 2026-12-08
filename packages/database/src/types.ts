@@ -469,3 +469,6 @@ export type TemplateStoreListingModel =
 export type TemplateStoreListingCategoryModel =
   typeof schema.templateStoreListingCategoryModel.$inferSelect
 export type CacheVersionModel = typeof schema.cacheVersionModel.$inferSelect
+export type ChannelGroupModel = typeof schema.channelGroupModel.$inferSelect
+export type ChannelGroupMemberModel =
+  typeof schema.channelGroupMemberModel.$inferSelect
