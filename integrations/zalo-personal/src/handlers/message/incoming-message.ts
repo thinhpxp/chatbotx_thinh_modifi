@@ -23,6 +23,7 @@ import { logger } from "../../lib/logger"
 import { isJxlUrl, toJpgUrl } from "../../lib/media-url"
 import { ownSendKey } from "../../lib/own-sends"
 import { buildZaloGroupSourceId } from "../../lib/thread-target"
+import { withZaloApi } from "../../lib/with-api"
 import {
   type ZaloPersonalAuthValue,
   type ZaloPersonalMessagePayload,
@@ -96,6 +97,83 @@ const isHttpsUrl = (value: string | undefined): value is string => {
   } catch {
     return false
   }
+}
+
+const isWebUrl = (value: string | undefined): value is string => {
+  if (!value) {
+    return false
+  }
+  try {
+    const { protocol } = new URL(value)
+    return protocol === "https:" || protocol === "http:"
+  } catch {
+    return false
+  }
+}
+
+const toPositiveInt = (value: unknown): number | undefined => {
+  const parsed = asNumber(value)
+  return parsed !== undefined && Number.isInteger(parsed) && parsed > 0
+    ? parsed
+    : undefined
+}
+
+const toWebUrls = (rawLinks: (string | undefined)[]): string[] => {
+  const candidates: string[] = []
+  for (const link of rawLinks) {
+    if (!isWebUrl(link)) {
+      continue
+    }
+    if (link.startsWith("http://")) {
+      candidates.push(`https://${link.slice("http://".length)}`)
+    }
+    candidates.push(link)
+  }
+  return [...new Set(candidates)]
+}
+
+/**
+ * Sniffs common sticker/image magic bytes when a CDN answers
+ * `application/octet-stream` on an extensionless endpoint (e.g. Zalo
+ * sticker URLs like `/api/emoticon/sticker/webpc?eid=...`).
+ */
+const sniffImageMimeType = (bytes: Buffer): string | undefined => {
+  if (
+    bytes.length >= 12 &&
+    bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
+    bytes.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "image/webp"
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png"
+  }
+  if (
+    bytes.length >= 6 &&
+    (bytes.subarray(0, 6).toString("ascii") === "GIF87a" ||
+      bytes.subarray(0, 6).toString("ascii") === "GIF89a")
+  ) {
+    return "image/gif"
+  }
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  ) {
+    return "image/jpeg"
+  }
+  return
 }
 
 const extensionOf = (name: string | undefined): string | undefined =>
@@ -210,6 +288,8 @@ const toAttachment = async (
     size?: number
     width?: number
     height?: number
+    /** Keeps original bytes/animation/transparency (used for stickers). */
+    preserveOriginal?: boolean
   },
 ): Promise<IncomingAttachment | null> => {
   const url = input.urls[0] as string
@@ -238,10 +318,23 @@ const toAttachment = async (
     if (!fetched) {
       return gone ? null : linked
     }
-    // Zalo's CDN often answers `application/octet-stream`; the type from the
-    // message kind is more useful then.
-    const mimeType = toStoredMimeType(fetched.contentType, fallbackMime)
-    const isPhoto = input.fileType === "image"
+    // Zalo's CDN often answers `application/octet-stream`; magic bytes or
+    // the message kind are more reliable then.
+    const sniffedMime =
+      fetched.contentType === "" ||
+      fetched.contentType === "application/octet-stream"
+        ? sniffImageMimeType(fetched.bytes)
+        : undefined
+    const mimeType = toStoredMimeType(
+      fetched.contentType,
+      sniffedMime ?? fallbackMime,
+    )
+    const isPhoto = input.fileType === "image" && !input.preserveOriginal
+    const fileType: IncomingFileType =
+      input.preserveOriginal &&
+      (mimeType === "image/gif" || mimeType.startsWith("video/"))
+        ? "gif"
+        : input.fileType
     const stored = await storeIncomingImage({
       uploader: ctx.uploader,
       key: `${getMediaStoragePrefix(ctx)}/${createId()}`,
@@ -252,7 +345,7 @@ const toAttachment = async (
     })
     return {
       sourceId: input.sourceId,
-      fileType: input.fileType,
+      fileType,
       ...(input.name ? { name: input.name } : {}),
       ...(isPhoto ? { isPhotoMessage: true } : {}),
       ...toStoredMediaFields(stored),
@@ -331,6 +424,129 @@ const mediaMessage = async (
     ...base,
     contentType: contentTypes.enum.text,
     ...(caption ? { text: caption } : {}),
+    attachments: [attachment],
+  }
+}
+
+const MAX_STICKER_CACHE = 500
+const stickerUrlCache = new Map<number, string[]>()
+
+const readCachedStickerUrls = (stickerId: number): string[] | undefined => {
+  const cached = stickerUrlCache.get(stickerId)
+  if (!cached) {
+    return
+  }
+  stickerUrlCache.delete(stickerId)
+  stickerUrlCache.set(stickerId, cached)
+  return cached
+}
+
+const cacheStickerUrls = (stickerId: number, urls: string[]): void => {
+  if (urls.length === 0) {
+    return
+  }
+  stickerUrlCache.delete(stickerId)
+  stickerUrlCache.set(stickerId, urls)
+  if (stickerUrlCache.size > MAX_STICKER_CACHE) {
+    const oldest = stickerUrlCache.keys().next().value
+    if (oldest !== undefined) {
+      stickerUrlCache.delete(oldest)
+    }
+  }
+}
+
+const resolveStickerUrls = async (
+  ctx: Context<ZaloPersonalAuthValue>,
+  payload: ZaloPersonalMessagePayload,
+): Promise<string[]> => {
+  const raw =
+    payload.content && typeof payload.content === "object"
+      ? payload.content
+      : undefined
+  if (!raw) {
+    return []
+  }
+  const params = parseParams(raw.params)
+  const directUrls = toWebUrls([
+    asString(raw.stickerWebpUrl),
+    asString(raw.stickerUrl),
+    asString(params.stickerWebpUrl),
+    asString(params.stickerUrl),
+    asString(params.rawUrl),
+    asString(params.hd),
+    asString(raw.href),
+    asString(raw.thumb),
+    asString(params.url),
+  ])
+  if (directUrls.length > 0) {
+    return directUrls
+  }
+
+  const stickerId = toPositiveInt(
+    raw.id ??
+      raw.stickerId ??
+      raw.sid ??
+      params.id ??
+      params.stickerId ??
+      params.sid,
+  )
+  if (!stickerId) {
+    return []
+  }
+
+  const cached = readCachedStickerUrls(stickerId)
+  if (cached) {
+    return cached
+  }
+
+  if (!(ctx.auth?.zaloUserId && ctx.auth?.session)) {
+    return []
+  }
+
+  try {
+    const details = await withZaloApi(ctx, (api) =>
+      api.getStickersDetail(stickerId),
+    )
+    const detail = details.find((item) => item.id === stickerId) ?? details[0]
+    if (!detail) {
+      return []
+    }
+    const urls = toWebUrls([
+      asString(detail.stickerWebpUrl),
+      asString(detail.stickerUrl),
+    ])
+    cacheStickerUrls(stickerId, urls)
+    return urls
+  } catch (error) {
+    logger.warn(
+      { err: error, stickerId },
+      "Could not resolve Zalo personal sticker detail",
+    )
+    return []
+  }
+}
+
+const stickerMessage = async (
+  ctx: Context<ZaloPersonalAuthValue>,
+  base: Omit<IncomingMessage, "contentType">,
+  payload: ZaloPersonalMessagePayload,
+): Promise<IncomingMessage> => {
+  const urls = await resolveStickerUrls(ctx, payload)
+  if (urls.length === 0) {
+    return textMessage(base, "[sticker]")
+  }
+  const attachment = await toAttachment(ctx, {
+    sourceId: payload.msgId,
+    urls,
+    fileType: "image",
+    preserveOriginal: true,
+  })
+  if (!attachment) {
+    return textMessage(base, "[sticker]")
+  }
+  return {
+    ...base,
+    contentType: contentTypes.enum.text,
     attachments: [attachment],
   }
 }
@@ -427,7 +643,7 @@ export const toIncomingMessage = (
     case "chat.doodle":
       return mediaMessage(ctx, base, payload, "image")
     case "chat.sticker":
-      return textMessage(base, "[sticker]")
+      return stickerMessage(ctx, base, payload)
     case "chat.location.new":
       return locationMessage(base, payload)
     case "chat.link":

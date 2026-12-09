@@ -36,6 +36,14 @@ vi.mock("@chatbotx.io/utils/store-incoming-image", () => ({
   }),
 }))
 
+const getStickersDetail = vi.hoisted(() => vi.fn())
+vi.mock("../src/lib/with-api", () => ({
+  withZaloApi: (
+    _ctx: unknown,
+    call: (api: { getStickersDetail: typeof getStickersDetail }) => unknown,
+  ) => call({ getStickersDetail }),
+}))
+
 const ctx = {
   storagePrefix: "workspace/1",
   uploader: { putObject: vi.fn() },
@@ -61,6 +69,7 @@ const payload = (
 beforeEach(() => {
   guardedGet.mockReset()
   storeIncomingImage.mockReset()
+  getStickersDetail.mockReset()
 })
 
 describe("receiveMessage", () => {
@@ -404,5 +413,154 @@ describe("toIncomingMessage, Zalo media links", () => {
         originPath: "https://photo.zdn.vn/jpg/new.jpg",
       }),
     ])
+  })
+})
+
+describe("toIncomingMessage, Zalo stickers", () => {
+  const authedCtx = {
+    ...ctx,
+    auth: {
+      authType: "custom",
+      zaloUserId: "owner-1",
+      session: {
+        v: 1,
+        iv: "iv",
+        text: "enc",
+        tag: "tag",
+      },
+    },
+  } as Context<ZaloPersonalAuthValue>
+
+  const webpBytes = Buffer.from([
+    0x52, 0x49, 0x46, 0x46, 0x10, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+  ])
+  const gifBytes = Buffer.from("GIF89a\x01\x00\x01\x00", "ascii")
+
+  it("downloads a direct sticker URL, sniffs WebP, and preserves original bytes", async () => {
+    guardedGet.mockResolvedValue({
+      finalUrl: "https://zalo-api.zadn.vn/api/emoticon/sticker/webpc?eid=1",
+      response: new Response(webpBytes, {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      }),
+    })
+    storeIncomingImage.mockResolvedValue({
+      originPath: "workspace/1/sticker-webp",
+      mimeType: "image/webp",
+      size: webpBytes.length,
+      optimized: false,
+    })
+
+    const message = await toIncomingMessage(
+      ctx,
+      payload({
+        msgType: "chat.sticker",
+        content: {
+          stickerWebpUrl:
+            "https://zalo-api.zadn.vn/api/emoticon/sticker/webpc?eid=1",
+        },
+      }),
+    )
+
+    expect(storeIncomingImage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mimeType: "image/webp",
+        profile: "original",
+      }),
+    )
+    expect(message.text).toBeUndefined()
+    expect(message.attachments).toEqual([
+      {
+        sourceId: "m-1",
+        fileType: "image",
+        originPath: "workspace/1/sticker-webp",
+        mimeType: "image/webp",
+        size: webpBytes.length,
+      },
+    ])
+    expect(getStickersDetail).not.toHaveBeenCalled()
+  })
+
+  it("looks up sticker detail by id, caches it, and handles animated WebP/GIF", async () => {
+    getStickersDetail.mockResolvedValue([
+      {
+        id: 777_111,
+        cateId: 42,
+        type: 7,
+        stickerUrl: "http://zalo-api.zadn.vn/sticker.png",
+        stickerWebpUrl: "http://zalo-api.zadn.vn/sticker.webp",
+      },
+    ])
+    guardedGet.mockImplementation(async () => ({
+      finalUrl: "https://zalo-api.zadn.vn/sticker.webp",
+      response: new Response(gifBytes, {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      }),
+    }))
+    storeIncomingImage.mockResolvedValue({
+      originPath: "workspace/1/sticker-gif",
+      mimeType: "image/gif",
+      size: gifBytes.length,
+      optimized: false,
+    })
+
+    const first = await toIncomingMessage(
+      authedCtx,
+      payload({
+        msgId: "m-s1",
+        msgType: "chat.sticker",
+        content: { id: 777_111, catId: 42, type: 7 },
+      }),
+    )
+    const second = await toIncomingMessage(
+      authedCtx,
+      payload({
+        msgId: "m-s2",
+        msgType: "chat.sticker",
+        content: { id: 777_111, catId: 42, type: 7 },
+      }),
+    )
+
+    expect(getStickersDetail).toHaveBeenCalledTimes(1)
+    expect(getStickersDetail).toHaveBeenCalledWith(777_111)
+    expect(guardedGet).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        start: "https://zalo-api.zadn.vn/sticker.webp",
+      }),
+    )
+    expect(first.attachments?.[0]).toMatchObject({
+      fileType: "gif",
+      mimeType: "image/gif",
+    })
+    expect(second.attachments?.[0]).toMatchObject({
+      sourceId: "m-s2",
+      fileType: "gif",
+    })
+  })
+
+  it("falls back to [sticker] when lookup fails or sticker media is gone", async () => {
+    getStickersDetail.mockRejectedValue(new Error("Zalo error"))
+    const lookupFailed = await toIncomingMessage(
+      authedCtx,
+      payload({
+        msgType: "chat.sticker",
+        content: { id: 888_222, catId: 10 },
+      }),
+    )
+    expect(lookupFailed.text).toBe("[sticker]")
+    expect(lookupFailed.attachments).toEqual([])
+
+    guardedGet.mockResolvedValue(answer("text/html", 404))
+    const goneMedia = await toIncomingMessage(
+      ctx,
+      payload({
+        msgType: "chat.sticker",
+        content: { stickerUrl: "https://zalo-api.zadn.vn/missing.png" },
+      }),
+    )
+    expect(goneMedia.text).toBe("[sticker]")
+    expect(goneMedia.attachments).toEqual([])
   })
 })
