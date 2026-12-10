@@ -37,6 +37,7 @@ const userIdPlaceholderKey = (channel: ChannelType) => {
     case channelTypes.enum.messenger:
       return "fields.userId.placeholders.messenger"
     case channelTypes.enum.telegram:
+    case channelTypes.enum.telegramPersonal:
       return "fields.userId.placeholders.telegram"
     case channelTypes.enum.tiktok:
       return "fields.userId.placeholders.tiktok"

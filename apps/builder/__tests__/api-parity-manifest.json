@@ -270,6 +270,7 @@
     "integration-line/disconnect.action:disconnectLineAction": "covered:integration-line",
     "integration-line/test-webhook.action:testLineWebhookAction": "covered:integration-line",
     "integration-zalo-personal/disconnect.action:disconnectZaloPersonalAction": "covered:integration-zalo-personal",
+    "integration-telegram-personal/disconnect-telegram-personal.action:disconnectTelegramPersonalAction": "covered:integration-telegram-personal",
     "integration-smtp/create-smtp.action:createSmtpAction": "covered:integration-smtp",
     "integration-smtp/delete-smtp.action:deleteSmtpAction": "covered:integration-smtp",
     "integration-smtp/get-inbound-webhook.action:getInboundWebhookAction": "covered:integration-smtp",

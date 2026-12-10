@@ -3,12 +3,14 @@ import { and, type DatabaseClient, eq } from "../../client"
 import {
   integrationInstagramModel,
   integrationMessengerModel,
+  integrationTelegramPersonalModel,
   integrationWhatsappModel,
   integrationZaloPersonalModel,
 } from "../../schema"
 import type {
   IntegrationInstagramModel,
   IntegrationMessengerModel,
+  IntegrationTelegramPersonalModel,
   IntegrationWhatsappModel,
   IntegrationZaloPersonalModel,
 } from "../../types"
@@ -26,6 +28,7 @@ export type CoexistIntegrationRow =
   | (IntegrationInstagramModel & { channel: "instagram" })
   | (IntegrationWhatsappModel & { channel: "whatsapp" })
   | (IntegrationZaloPersonalModel & { channel: "zaloPersonal" })
+  | (IntegrationTelegramPersonalModel & { channel: "telegramPersonal" })
 
 type IntegrationAccessInput = {
   tx: DatabaseClient
@@ -82,6 +85,16 @@ export const integrationLookups = {
       where: { id: integrationId, workspaceId },
     })
     return row ? { ...row, channel: "zaloPersonal" } : null
+  },
+  telegramPersonal: async ({
+    tx,
+    workspaceId,
+    integrationId,
+  }: IntegrationAccessInput): Promise<CoexistIntegrationRow | null> => {
+    const row = await tx.query.integrationTelegramPersonalModel.findFirst({
+      where: { id: integrationId, workspaceId },
+    })
+    return row ? { ...row, channel: "telegramPersonal" } : null
   },
 } satisfies Record<
   CoexistChannel,
@@ -185,6 +198,30 @@ export const integrationUpdates = {
       .returning()
     return row ? { ...row, channel: "zaloPersonal" } : null
   },
+  telegramPersonal: async ({
+    tx,
+    workspaceId,
+    integrationId,
+    enabled,
+    aiReadsSyncedHistory,
+  }: IntegrationUpdateInput): Promise<CoexistIntegrationRow | null> => {
+    const [row] = await tx
+      .update(integrationTelegramPersonalModel)
+      .set({
+        coexistEnabled: enabled,
+        ...(aiReadsSyncedHistory === undefined
+          ? {}
+          : { coexistAiReadsSyncedHistory: aiReadsSyncedHistory }),
+      })
+      .where(
+        and(
+          eq(integrationTelegramPersonalModel.id, integrationId),
+          eq(integrationTelegramPersonalModel.workspaceId, workspaceId),
+        ),
+      )
+      .returning()
+    return row ? { ...row, channel: "telegramPersonal" } : null
+  },
 } satisfies Record<
   CoexistChannel,
   (input: IntegrationUpdateInput) => Promise<CoexistIntegrationRow | null>
@@ -266,6 +303,22 @@ export const integrationLocks = {
       )
       .for("update")
   },
+  telegramPersonal: async ({
+    tx,
+    workspaceId,
+    integrationId,
+  }: IntegrationAccessInput): Promise<void> => {
+    await tx
+      .select({ id: integrationTelegramPersonalModel.id })
+      .from(integrationTelegramPersonalModel)
+      .where(
+        and(
+          eq(integrationTelegramPersonalModel.id, integrationId),
+          eq(integrationTelegramPersonalModel.workspaceId, workspaceId),
+        ),
+      )
+      .for("update")
+  },
 } satisfies Record<
   CoexistChannel,
   (input: IntegrationAccessInput) => Promise<void>
@@ -312,6 +365,17 @@ export const integrationIdsByInbox = {
     inboxId,
   }: IntegrationInboxInput): Promise<string | null> => {
     const row = await tx.query.integrationZaloPersonalModel.findFirst({
+      columns: { id: true },
+      where: { inboxId, workspaceId },
+    })
+    return row?.id ?? null
+  },
+  telegramPersonal: async ({
+    tx,
+    workspaceId,
+    inboxId,
+  }: IntegrationInboxInput): Promise<string | null> => {
+    const row = await tx.query.integrationTelegramPersonalModel.findFirst({
       columns: { id: true },
       where: { inboxId, workspaceId },
     })

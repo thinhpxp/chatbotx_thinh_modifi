@@ -4,6 +4,7 @@ import {
   type ContactProfileFetcher,
   type IntegrationContext,
   instagramIntegrationService,
+  integrationTelegramPersonalService,
   integrationZaloPersonalService,
   lineIntegrationService,
   messengerIntegrationService,
@@ -15,6 +16,7 @@ import type { InstagramAuthValue } from "@chatbotx.io/integration-instagram/sche
 import type { LineAuthValue } from "@chatbotx.io/integration-line"
 import type { MessengerAuthValue } from "@chatbotx.io/integration-messenger/schema"
 import type { TelegramAuthValue } from "@chatbotx.io/integration-telegram"
+import type { TelegramPersonalAuthValue } from "@chatbotx.io/integration-telegram-personal/schema"
 import type { ZaloAuthValue } from "@chatbotx.io/integration-zalo/schema"
 import type { ZaloPersonalAuthValue } from "@chatbotx.io/integration-zalo-personal/schema"
 import type { AuthValue } from "@chatbotx.io/sdk"
@@ -180,6 +182,23 @@ export const profileFetcherFactories: Record<
         row: { ...row, auth: row.auth as ZaloPersonalAuthValue },
         runChannelHandler: (group, name, props) =>
           integrations.zaloPersonal.runChannelHandler(group, name, props),
+      })
+    },
+  telegramPersonal:
+    ({ workspaceId, inboxId, sourceId }) =>
+    async () => {
+      const row =
+        await integrationTelegramPersonalService.findByInboxIdForWorkspace({
+          inboxId,
+          workspaceId,
+        })
+      return fetchChannelProfile<TelegramPersonalAuthValue>({
+        workspaceId,
+        sourceId,
+        integrationType: "telegramPersonal",
+        row: { ...row, auth: row.auth as TelegramPersonalAuthValue },
+        runChannelHandler: (group, name, props) =>
+          integrations.telegramPersonal.runChannelHandler(group, name, props),
       })
     },
 }

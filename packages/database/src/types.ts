@@ -140,6 +140,8 @@ export type IntegrationZaloPersonalModel =
   typeof schema.integrationZaloPersonalModel.$inferSelect
 export type IntegrationTelegramModel =
   typeof schema.integrationTelegramModel.$inferSelect
+export type IntegrationTelegramPersonalModel =
+  typeof schema.integrationTelegramPersonalModel.$inferSelect
 export type IntegrationVoiceModel =
   typeof schema.integrationVoiceModel.$inferSelect
 export type VoiceAudioCodesEndpointModel =
@@ -369,6 +371,7 @@ export type InboxWithIntegrations = InboxModel & {
   integrationThreads?: IntegrationThreadsModel | null
   integrationMessenger?: IntegrationMessengerModel | null
   integrationTelegram?: IntegrationTelegramModel | null
+  integrationTelegramPersonal?: IntegrationTelegramPersonalModel | null
   integrationVoice?: IntegrationVoiceModel | null
   integrationWebchat?: IntegrationWebchatModel | null
   integrationWhatsapp?: IntegrationWhatsappModel | null

@@ -16,6 +16,7 @@ export const credentialTypes = z.enum([
   "paddle",
   "tiktok",
   "tiktokPublishing",
+  "telegramPersonal",
   "make",
 ])
 export type CredentialType = z.infer<typeof credentialTypes>
@@ -301,6 +302,22 @@ export const makeCredentialPublicSchema = makeCredentialSchema.pick({
 })
 export type MakeCredentialPublic = z.infer<typeof makeCredentialPublicSchema>
 
+export const telegramPersonalCredentialSchema = z.object({
+  apiId: z.string().trim().regex(/^\d+$/),
+  apiHash: z.string().trim().min(1),
+})
+export type TelegramPersonalCredential = z.infer<
+  typeof telegramPersonalCredentialSchema
+>
+
+export const telegramPersonalCredentialPublicSchema =
+  telegramPersonalCredentialSchema.pick({
+    apiId: true,
+  })
+export type TelegramPersonalCredentialPublic = z.infer<
+  typeof telegramPersonalCredentialPublicSchema
+>
+
 export const credentialSchemas = {
   whatsapp: whatsappCredentialSchema,
   messenger: messengerCredentialSchema,
@@ -316,6 +333,7 @@ export const credentialSchemas = {
   paddle: paddleCredentialSchema,
   tiktok: tiktokCredentialSchema,
   tiktokPublishing: tiktokPublishingCredentialSchema,
+  telegramPersonal: telegramPersonalCredentialSchema,
   make: makeCredentialSchema,
 } as const
 
@@ -334,6 +352,7 @@ export const credentialPublicSchemas = {
   paddle: paddleCredentialPublicSchema,
   tiktok: tiktokCredentialPublicSchema,
   tiktokPublishing: tiktokPublishingCredentialPublicSchema,
+  telegramPersonal: telegramPersonalCredentialPublicSchema,
   make: makeCredentialPublicSchema,
 } as const
 
@@ -352,6 +371,7 @@ export type CredentialByType = {
   paddle: PaddleCredential
   tiktok: TiktokCredential
   tiktokPublishing: TiktokPublishingCredential
+  telegramPersonal: TelegramPersonalCredential
   make: MakeCredential
 }
 
@@ -370,6 +390,7 @@ export type CredentialPublicByType = {
   paddle: PaddleCredentialPublic
   tiktok: TiktokCredentialPublic
   tiktokPublishing: TiktokPublishingCredentialPublic
+  telegramPersonal: TelegramPersonalCredentialPublic
   make: MakeCredentialPublic
 }
 
@@ -523,6 +544,14 @@ export const makeCredentialUpdateSchema = z.object({
   inviteUrl: z.string().trim().min(1).url(),
 })
 export type MakeCredentialUpdate = z.infer<typeof makeCredentialUpdateSchema>
+
+export const telegramPersonalCredentialUpdateSchema = z.object({
+  apiId: z.string().trim().regex(/^\d+$/),
+  apiHash: z.string().trim().optional(),
+})
+export type TelegramPersonalCredentialUpdate = z.infer<
+  typeof telegramPersonalCredentialUpdateSchema
+>
 
 // ─── Encrypted blob shape stored in Credential.value ─────────────────────────
 

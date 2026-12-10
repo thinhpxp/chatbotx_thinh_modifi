@@ -90,6 +90,13 @@ const coexistRunEnqueuers = {
     )
     return Promise.resolve()
   },
+  telegramPersonal: (run) => {
+    log.warn(
+      { runId: run.id },
+      "scanCoexistRuns: Telegram personal runs are driven by the listener",
+    )
+    return Promise.resolve()
+  },
 } satisfies Record<CoexistChannel, CoexistRunEnqueuer>
 
 async function enqueueRun(

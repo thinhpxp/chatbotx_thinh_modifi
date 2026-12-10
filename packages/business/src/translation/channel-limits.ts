@@ -20,6 +20,7 @@ export const TRANSLATION_CHANNEL_MAX_LENGTH: Record<ChannelType, number> = {
   zaloPersonal: 2000,
   smtp: 50_000,
   telegram: 4096,
+  telegramPersonal: 4096,
   instagram: 1000,
   threads: 1000,
   tiktok: 1000,

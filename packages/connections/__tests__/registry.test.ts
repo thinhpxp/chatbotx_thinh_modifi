@@ -96,6 +96,7 @@ describe("CONNECTION_REGISTRY", () => {
       "api",
       "chatbotx",
       "smtp",
+      "telegramPersonal",
       "voice",
       "webchat",
       "whatsapp",

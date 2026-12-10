@@ -688,28 +688,31 @@ export const receiveMessage: MessageHandlers<ZaloPersonalAuthValue>["receiveMess
     }
     const baseMessage = await toIncomingMessage(ctx, payload)
     const isGroup = payload.threadType === "group"
-    const groupAttrs = isGroup
-      ? {
-          ...(payload.mentions?.length ? { mentions: payload.mentions } : {}),
-          ...(payload.quote ? { quote: payload.quote } : {}),
-          zaloGroupSender: {
-            uid: payload.senderId ?? payload.threadId,
-            name: payload.senderName ?? null,
-          },
-        }
-      : null
-    const message: IncomingMessage = groupAttrs
-      ? {
-          ...baseMessage,
-          contentAttributes: {
-            ...(baseMessage.contentAttributes &&
-            typeof baseMessage.contentAttributes === "object"
-              ? baseMessage.contentAttributes
-              : {}),
-            ...groupAttrs,
-          },
-        }
-      : baseMessage
+    const extraAttrs: Record<string, unknown> = {
+      ...(payload.mentions?.length ? { mentions: payload.mentions } : {}),
+      ...(payload.quote ? { quote: payload.quote } : {}),
+      ...(isGroup
+        ? {
+            zaloGroupSender: {
+              uid: payload.senderId ?? payload.threadId,
+              name: payload.senderName ?? null,
+            },
+          }
+        : {}),
+    }
+    const message: IncomingMessage =
+      Object.keys(extraAttrs).length > 0
+        ? {
+            ...baseMessage,
+            contentAttributes: {
+              ...(baseMessage.contentAttributes &&
+              typeof baseMessage.contentAttributes === "object"
+                ? baseMessage.contentAttributes
+                : {}),
+              ...extraAttrs,
+            },
+          }
+        : baseMessage
     return {
       message,
       contact: {

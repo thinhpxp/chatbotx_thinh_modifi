@@ -48,6 +48,7 @@ const workerState = vi.hoisted(() => ({
   workerOn: vi.fn(),
   // A plain counter: `clearMocks` would reset a vi.fn() before each test.
   zaloPersonalStarts: 0,
+  telegramPersonalStarts: 0,
 }))
 
 vi.mock("bullmq", () => {
@@ -204,6 +205,13 @@ vi.mock("../src/zalo-personal/start", () => ({
   },
 }))
 
+// Telegram personal has its own tests; here only that `low` starts it.
+vi.mock("../src/telegram-personal/start", () => ({
+  startTelegramPersonal: () => {
+    workerState.telegramPersonalStarts += 1
+  },
+}))
+
 // Importing the worker module boots it exactly once (ESM module cache).
 await import("../src/low/worker")
 await vi.waitFor(() => {
@@ -213,6 +221,7 @@ await vi.waitFor(() => {
 describe("low worker process boot", () => {
   test("hosts Zalo personal (QR logins and listener supervisor) exactly once", () => {
     expect(workerState.zaloPersonalStarts).toBe(1)
+    expect(workerState.telegramPersonalStarts).toBe(1)
   })
 
   beforeEach(() => {

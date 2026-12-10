@@ -136,6 +136,7 @@ import { integrationOutlookCalendarRelations } from "./integration-outlook-calen
 import { integrationSendGridRelations } from "./integration-sendgrid"
 import { integrationSmtpRelations } from "./integration-smtp"
 import { integrationTelegramRelations } from "./integration-telegram"
+import { integrationTelegramPersonalRelations } from "./integration-telegram-personal"
 import { integrationThreadsRelations } from "./integration-threads"
 import { integrationTiktokRelations } from "./integration-tiktok"
 import { integrationVoiceRelations } from "./integration-voice"
@@ -323,6 +324,7 @@ export const relations = {
   ...integrationWebchatRelations,
   ...integrationZaloRelations,
   ...integrationZaloPersonalRelations,
+  ...integrationTelegramPersonalRelations,
   ...integrationLineRelations,
   ...invitationRelations,
   ...emailTopicRelations,

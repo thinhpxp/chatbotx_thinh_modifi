@@ -24,6 +24,7 @@ import { env } from "../env"
 import { logger } from "../lib/logger"
 import { runJobWithAuditContext } from "../lib/run-job-with-audit-context"
 import { onShutdown } from "../lib/shutdown"
+import { createZaloGroupIngressGate } from "./group-gate"
 import { runZaloPersonalHistorySync } from "./history-sync"
 import { ZaloPersonalListenerSupervisor } from "./listener-supervisor"
 import { abortActiveZaloQrLogins } from "./qr-login"
@@ -50,6 +51,8 @@ const startListenerSupervisor = () => {
     logger.info("Zalo personal listener disabled in this process")
     return
   }
+  const groupIngressGate = createZaloGroupIngressGate()
+
   const supervisor = new ZaloPersonalListenerSupervisor({
     owner: `zalo-listener-${createId()}`,
     capacity: env.ZALO_PERSONAL_MAX_LISTENERS,
@@ -73,6 +76,12 @@ const startListenerSupervisor = () => {
     checkProxy: (auth) =>
       testZaloAccountProxy(auth as Parameters<typeof testZaloAccountProxy>[0]),
     enqueueMessage: async (target, payload) => {
+      if (
+        payload.threadType === "group" &&
+        !(await groupIngressGate.shouldAcceptGroup(target, payload.threadId))
+      ) {
+        return
+      }
       const data = {
         integrationType: "zaloPersonal",
         integrationIdentifier: target.zaloUserId,
@@ -88,6 +97,9 @@ const startListenerSupervisor = () => {
       )
     },
     enqueueGroupEvent: async (target, event) => {
+      if (!(await groupIngressGate.shouldAcceptGroup(target, event.groupId))) {
+        return
+      }
       await enqueueZaloPersonalGroupEvent({
         workspaceId: target.workspaceId,
         inboxId: target.inboxId,

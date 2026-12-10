@@ -32,6 +32,7 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./proxy-check": "./src/lib/proxy-check.ts",
+    "./register": "./src/runtime/register.ts",
     "./runtime": "./src/runtime/index.ts"
   },
   "scripts": {

@@ -43,6 +43,7 @@ export const contactProfileNameCapabilities = {
   zaloPersonal: { inbound: "channelApi", onDemand: true }, // getUserInfo keyed by the contact's Zalo uid
   line: { inbound: "channelApi", onDemand: true }, // GET /v2/bot/profile/{userId}: friends only, keyed by the contact's LINE user id
   telegram: { inbound: "channelApi", onDemand: true }, // getChat keyed by the contact's chat id — identity-safe (payload names a clicking user, not the chat)
+  telegramPersonal: { inbound: "channelApi", onDemand: true }, // MTProto getUsers keyed by Telegram user id
   whatsapp: { inbound: "payload", onDemand: false }, // contacts[0].profile.name; no user-profile API
   tiktok: { inbound: null, onDemand: false }, // webhook carries ids only, no profile API
   threads: { inbound: null, onDemand: false }, // comment-only channel: no message webhook parses an IncomingContact, and the integration exposes no contact.getProfile handler

@@ -15,6 +15,7 @@ import {
   integrationMessengerModel,
   integrationMetaCatalogModel,
   integrationModel,
+  integrationTelegramPersonalModel,
   integrationThreadsModel,
   integrationTiktokModel,
   integrationWhatsappModel,
@@ -35,6 +36,7 @@ export type TokenRefreshErrorChannel =
   | "threads"
   | "line"
   | "zaloPersonal"
+  | "telegramPersonal"
 
 export type TokenRefreshErrorIntegration = {
   id: string
@@ -132,6 +134,7 @@ class IntegrationService extends BaseService {
       threads,
       lines,
       zaloPersonals,
+      telegramPersonals,
     ] = await Promise.all([
       db
         .select({
@@ -238,6 +241,19 @@ class IntegrationService extends BaseService {
             isNotNull(integrationZaloPersonalModel.lastError),
           ),
         ),
+      db
+        .select({
+          id: integrationTelegramPersonalModel.id,
+          name: integrationTelegramPersonalModel.name,
+          error: integrationTelegramPersonalModel.lastError,
+        })
+        .from(integrationTelegramPersonalModel)
+        .where(
+          and(
+            eq(integrationTelegramPersonalModel.workspaceId, workspaceId),
+            isNotNull(integrationTelegramPersonalModel.lastError),
+          ),
+        ),
     ])
 
     return [
@@ -289,6 +305,12 @@ class IntegrationService extends BaseService {
       ...zaloPersonals.map((row) => ({
         id: row.id,
         channel: "zaloPersonal" as const,
+        name: row.name,
+        error: row.error as string,
+      })),
+      ...telegramPersonals.map((row) => ({
+        id: row.id,
+        channel: "telegramPersonal" as const,
         name: row.name,
         error: row.error as string,
       })),

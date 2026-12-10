@@ -218,6 +218,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "path": "/v1/ai-agents",
   },
   {
+    "method": "GET",
+    "operationId": "aiAgents.listModels",
+    "path": "/v1/ai-agents/models",
+  },
+  {
     "method": "PATCH",
     "operationId": "aiAgents.update",
     "path": "/v1/ai-agents/{id}",
@@ -786,6 +791,36 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "method": "GET",
     "operationId": "carts.get",
     "path": "/v1/carts/{identifier}",
+  },
+  {
+    "method": "GET",
+    "operationId": "channelGroups.get",
+    "path": "/v1/channel-groups/{id}",
+  },
+  {
+    "method": "GET",
+    "operationId": "channelGroups.list",
+    "path": "/v1/channel-groups",
+  },
+  {
+    "method": "GET",
+    "operationId": "channelGroups.listMembers",
+    "path": "/v1/channel-groups/{id}/members",
+  },
+  {
+    "method": "POST",
+    "operationId": "channelGroups.promoteMember",
+    "path": "/v1/channel-groups/{id}/members/{memberId}/promote",
+  },
+  {
+    "method": "POST",
+    "operationId": "channelGroups.syncMembers",
+    "path": "/v1/channel-groups/{id}/sync-members",
+  },
+  {
+    "method": "PATCH",
+    "operationId": "channelGroups.update",
+    "path": "/v1/channel-groups/{id}",
   },
   {
     "method": "GET",
@@ -4434,6 +4469,96 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "telegramPersonal.cancelQrLogin",
+    "path": "/v1/telegram-personal/qr-logins/{id}/cancel",
+  },
+  {
+    "method": "DELETE",
+    "operationId": "telegramPersonal.disconnect",
+    "path": "/v1/telegram-personal/{id}",
+  },
+  {
+    "method": "POST",
+    "operationId": "telegramPersonal.findUser",
+    "path": "/v1/telegram-personal/{id}/find-user",
+  },
+  {
+    "method": "GET",
+    "operationId": "telegramPersonal.get",
+    "path": "/v1/telegram-personal/{id}",
+  },
+  {
+    "method": "GET",
+    "operationId": "telegramPersonal.getHistorySync",
+    "path": "/v1/telegram-personal/{id}/history-sync",
+  },
+  {
+    "method": "GET",
+    "operationId": "telegramPersonal.getQrLogin",
+    "path": "/v1/telegram-personal/qr-logins/{id}",
+  },
+  {
+    "method": "GET",
+    "operationId": "telegramPersonal.list",
+    "path": "/v1/telegram-personal",
+  },
+  {
+    "method": "GET",
+    "operationId": "telegramPersonal.listLiveGroups",
+    "path": "/v1/telegram-personal/{id}/groups",
+  },
+  {
+    "method": "POST",
+    "operationId": "telegramPersonal.pressCallbackButton",
+    "path": "/v1/telegram-personal/callbacks",
+  },
+  {
+    "method": "POST",
+    "operationId": "telegramPersonal.reconnect",
+    "path": "/v1/telegram-personal/{id}/reconnect",
+  },
+  {
+    "method": "PUT",
+    "operationId": "telegramPersonal.setHistorySync",
+    "path": "/v1/telegram-personal/{id}/history-sync",
+  },
+  {
+    "method": "PUT",
+    "operationId": "telegramPersonal.setProxy",
+    "path": "/v1/telegram-personal/{id}/proxy",
+  },
+  {
+    "method": "POST",
+    "operationId": "telegramPersonal.startQrLogin",
+    "path": "/v1/telegram-personal/qr-logins",
+  },
+  {
+    "method": "POST",
+    "operationId": "telegramPersonal.submitQrPassword",
+    "path": "/v1/telegram-personal/qr-logins/{id}/password",
+  },
+  {
+    "method": "POST",
+    "operationId": "telegramPersonal.syncContacts",
+    "path": "/v1/telegram-personal/{id}/sync-contacts",
+  },
+  {
+    "method": "POST",
+    "operationId": "telegramPersonal.syncLiveGroups",
+    "path": "/v1/telegram-personal/{id}/groups/sync",
+  },
+  {
+    "method": "POST",
+    "operationId": "telegramPersonal.testProxy",
+    "path": "/v1/telegram-personal/proxy/test",
+  },
+  {
+    "method": "PATCH",
+    "operationId": "telegramPersonal.updateSettings",
+    "path": "/v1/telegram-personal/{id}/settings",
+  },
+  {
+    "method": "POST",
     "operationId": "templateInstallations.cancelUninstall",
     "path": "/v1/template-installations/{id}/uninstall/cancel",
   },
@@ -5193,6 +5318,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "path": "/v1/zalo-personal",
   },
   {
+    "method": "GET",
+    "operationId": "zaloPersonal.listLiveGroups",
+    "path": "/v1/zalo-personal/{id}/groups",
+  },
+  {
     "method": "POST",
     "operationId": "zaloPersonal.reconnect",
     "path": "/v1/zalo-personal/{id}/reconnect",
@@ -5219,8 +5349,18 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "zaloPersonal.syncLiveGroups",
+    "path": "/v1/zalo-personal/{id}/groups/sync",
+  },
+  {
+    "method": "POST",
     "operationId": "zaloPersonal.testProxy",
     "path": "/v1/zalo-personal/proxy-tests",
+  },
+  {
+    "method": "PATCH",
+    "operationId": "zaloPersonal.updateGroupSettings",
+    "path": "/v1/zalo-personal/{id}/group-settings",
   },
 ]
 `;

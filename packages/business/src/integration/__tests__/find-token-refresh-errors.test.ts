@@ -99,6 +99,13 @@ vi.mock("@chatbotx.io/database/schema", () => ({
     workspaceId: "workspaceId",
     lastError: "lastError",
   },
+  integrationTelegramPersonalModel: {
+    __channel: "telegramPersonal",
+    id: "id",
+    name: "name",
+    workspaceId: "workspaceId",
+    lastError: "lastError",
+  },
   integrationMetaCatalogModel: {},
   integrationModel: {},
 }))

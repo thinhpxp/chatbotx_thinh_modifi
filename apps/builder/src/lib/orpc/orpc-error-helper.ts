@@ -1769,6 +1769,73 @@ export const possibleErrorsOnSettingZaloPersonalProxy = {
   },
 } satisfies ErrorMap
 
+const telegramPersonalErrors = {
+  telegramPersonalSessionExpired: {
+    message: "Telegram no longer accepts this session. Scan a new QR code.",
+    status: 409,
+  },
+  telegramPersonalRateLimited: {
+    message: "Telegram is limiting this request. Wait a while before retrying.",
+    status: 429,
+  },
+  telegramPersonalUnavailable: {
+    message: "Could not reach Telegram. Try again shortly.",
+    status: 503,
+  },
+  telegramPersonalRequestFailed: {
+    message: "Telegram refused the request",
+    status: 400,
+  },
+} satisfies ErrorMap
+
+export const possibleErrorsOnStartingTelegramPersonalQrLogin = {
+  notFound,
+  businessError,
+  channelHidden,
+  telegramPersonalMissingCredential: {
+    message:
+      "Telegram Personal API ID / API Hash are not configured in Platform Credentials.",
+    status: 412,
+  },
+  ...possibleIdempotencyErrors,
+} satisfies ErrorMap
+
+export const possibleErrorsOnTelegramPersonalRequest = {
+  notFound,
+  businessError,
+  ...telegramPersonalErrors,
+  ...possibleIdempotencyErrors,
+} satisfies ErrorMap
+
+export const possibleErrorsOnReadingTelegramPersonalResource = {
+  notFound,
+  businessError,
+  ...telegramPersonalErrors,
+} satisfies ErrorMap
+
+const telegramPersonalProxyTestRateLimited = {
+  tooManyRequests: {
+    message: "Too many proxy tests. Wait a minute.",
+    status: 429,
+  },
+} satisfies ErrorMap
+
+export const possibleErrorsOnTestingTelegramPersonalProxy = {
+  businessError,
+  ...telegramPersonalProxyTestRateLimited,
+  ...possibleIdempotencyErrors,
+} satisfies ErrorMap
+
+export const possibleErrorsOnSettingTelegramPersonalProxy = {
+  ...possibleErrorsOnTelegramPersonalRequest,
+  ...telegramPersonalProxyTestRateLimited,
+  telegramPersonalProxyFailed: {
+    message:
+      "The proxy does not work. Check it with telegramPersonal.testProxy.",
+    status: 400,
+  },
+} satisfies ErrorMap
+
 /** Twilio rejected the Account SID / Auth Token of a Voice connect (`TWILIO_AUTH_FAILED`). */
 const twilioAuthFailed = {
   message: "Twilio rejected the Account SID or Auth Token",

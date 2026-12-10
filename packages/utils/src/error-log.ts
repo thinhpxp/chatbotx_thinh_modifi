@@ -97,6 +97,7 @@ export const errorLogProviderLabels = {
   zalo: "Zalo",
   smtp: "Email",
   telegram: "Telegram",
+  telegramPersonal: "Telegram Personal",
   line: "LINE",
   zaloPersonal: "Zalo Personal",
   instagram: "Instagram",

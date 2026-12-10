@@ -108,6 +108,7 @@ const DERIVED_SOURCE_ID: Record<
   messenger: fromChannelUserId("messenger"),
   instagram: fromChannelUserId("instagram"),
   telegram: fromChannelUserId("telegram"),
+  telegramPersonal: fromChannelUserId("telegramPersonal"),
   zalo: fromChannelUserId("zalo"),
   zaloPersonal: fromChannelUserId("zaloPersonal"),
   line: fromChannelUserId("line"),

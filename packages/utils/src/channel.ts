@@ -24,6 +24,7 @@ export const channelTypes = z.enum([
   "zaloPersonal",
   "smtp",
   "telegram",
+  "telegramPersonal",
   "instagram",
   "threads",
   "tiktok",
@@ -163,6 +164,14 @@ export const CHANNEL_CAPABILITIES: Record<ChannelType, ChannelCapability> = {
     order: 6,
     callable: false,
   },
+  // A personal Telegram account connected via MTProto QR (+ optional 2FA).
+  telegramPersonal: {
+    creatable: true,
+    manageable: true,
+    requiresCredential: true,
+    order: 6.5,
+    callable: false,
+  },
   zalo: {
     creatable: true,
     manageable: true,
@@ -270,9 +279,10 @@ export const coexistChannels = z.enum([
   "whatsapp",
   "messenger",
   "instagram",
-  // Not Meta coexistence: a personal Zalo account's old 1:1 chats, pulled by
-  // the account's listener (docs/zalo-personal.md, "Old message sync").
+  // Not Meta coexistence: personal Zalo/Telegram accounts' old 1:1 chats,
+  // pulled by the account's listener.
   "zaloPersonal",
+  "telegramPersonal",
 ])
 
 export type CoexistChannel = z.infer<typeof coexistChannels>

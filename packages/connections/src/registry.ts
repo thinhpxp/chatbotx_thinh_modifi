@@ -36,6 +36,7 @@ import { integration as integrationMoosend } from "@chatbotx.io/integration-moos
 import { integration as integrationSendGrid } from "@chatbotx.io/integration-sendgrid"
 import { integration as integrationSmtp } from "@chatbotx.io/integration-smtp"
 import { integration as integrationTelegram } from "@chatbotx.io/integration-telegram"
+import { integration as integrationTelegramPersonal } from "@chatbotx.io/integration-telegram-personal"
 import { integration as integrationThreads } from "@chatbotx.io/integration-threads"
 import { integration as integrationTiktok } from "@chatbotx.io/integration-tiktok"
 import { integration as integrationVoice } from "@chatbotx.io/integration-voice"
@@ -206,6 +207,11 @@ export const CONNECTION_REGISTRY: StoreBoundConnectionRegistry = {
   smtp: fromIntegration(integrationSmtp, "smtp"),
   line: fromIntegration(integrationLine, "line"),
   telegram: fromIntegration(integrationTelegram, "telegram"),
+  telegramPersonal: fromIntegration(
+    integrationTelegramPersonal,
+    "telegramPersonal",
+    "telegramPersonal",
+  ),
   threads: fromIntegration(integrationThreads, "threads", "threads"),
   tiktok: fromIntegration(integrationTiktok, "tiktok", "tiktok"),
   voice: fromIntegration(integrationVoice, "voice"),

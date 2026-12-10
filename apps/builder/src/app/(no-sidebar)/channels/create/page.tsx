@@ -1,4 +1,5 @@
 import {
+  integrationTelegramPersonalService,
   platformCredentialService,
   templateInstallIntentService,
   tenantService,
@@ -11,6 +12,7 @@ import { CreateApiForm } from "@/features/integration-api/components/create-api-
 import { InstagramLoginSelect } from "@/features/integration-instagram/components/instagram-login-select"
 import { LineConnect } from "@/features/integration-line/components/line-connect"
 import { TelegramConnect } from "@/features/integration-telegram/components/telegram-connect"
+import { TELEGRAM_PERSONAL_CONNECT_PARAM } from "@/features/integration-telegram-personal/lib/constants"
 import { generateThreadsRedirectUri } from "@/features/integration-threads/libs/oauth"
 import { generateTiktokRedirectUri } from "@/features/integration-tiktok/libs/tiktok"
 import { VoiceConnect } from "@/features/integration-voice/components/voice-connect"
@@ -104,6 +106,16 @@ export default async function CreateChannelPage(props: CreateChannelPageProps) {
     )
   }
 
+  if (
+    selectedChannel === "telegramPersonal" &&
+    workspaceId &&
+    isVisible("telegramPersonal")
+  ) {
+    redirect(
+      `/space/${workspaceId}/settings/channels/telegramPersonal?${TELEGRAM_PERSONAL_CONNECT_PARAM}=1`,
+    )
+  }
+
   // Voice connects numbers into an existing workspace (one inbox per number),
   // so it is offered only once a workspace exists.
   if (selectedChannel === "voice" && isVisible("voice") && workspaceId) {
@@ -126,6 +138,7 @@ export default async function CreateChannelPage(props: CreateChannelPageProps) {
     threads,
     zalo,
     tiktok,
+    telegramPersonal,
   ] = await Promise.all([
     platformCredentialService.resolveForOwner({
       ownerId: platformOwnerId,
@@ -155,6 +168,7 @@ export default async function CreateChannelPage(props: CreateChannelPageProps) {
       ownerId: platformOwnerId,
       type: "tiktok",
     }),
+    integrationTelegramPersonalService.resolveAppCredentials(platformOwnerId),
   ])
 
   if (selectedChannel === "whatsapp" && whatsapp && isVisible("whatsapp")) {
@@ -228,6 +242,7 @@ export default async function CreateChannelPage(props: CreateChannelPageProps) {
       ["threads", threads],
       ["zalo", zalo],
       ["tiktok", tiktok],
+      ["telegramPersonal", telegramPersonal],
     ] as const
   )
     .filter(([, credential]) => Boolean(credential))
@@ -247,7 +262,10 @@ export default async function CreateChannelPage(props: CreateChannelPageProps) {
         workspaceId
           ? visibleChannels
           : visibleChannels.filter(
-              (channel) => channel !== "zaloPersonal" && channel !== "voice",
+              (channel) =>
+                channel !== "zaloPersonal" &&
+                channel !== "telegramPersonal" &&
+                channel !== "voice",
             )
       }
     />

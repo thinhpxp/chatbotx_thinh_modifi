@@ -103,6 +103,7 @@ export const MESSAGING_WINDOW_POLICY: Record<
   zaloPersonal: null,
   smtp: null,
   telegram: null,
+  telegramPersonal: null,
   threads: null,
   line: null,
   voice: null,

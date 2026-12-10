@@ -361,6 +361,9 @@ importers:
       '@chatbotx.io/integration-telegram':
         specifier: workspace:*
         version: link:../../integrations/telegram
+      '@chatbotx.io/integration-telegram-personal':
+        specifier: workspace:*
+        version: link:../../integrations/telegram-personal
       '@chatbotx.io/integration-threads':
         specifier: workspace:*
         version: link:../../integrations/threads
@@ -999,6 +1002,9 @@ importers:
       '@chatbotx.io/integration-telegram':
         specifier: workspace:*
         version: link:../../integrations/telegram
+      '@chatbotx.io/integration-telegram-personal':
+        specifier: workspace:*
+        version: link:../../integrations/telegram-personal
       '@chatbotx.io/integration-threads':
         specifier: workspace:*
         version: link:../../integrations/threads
@@ -3096,6 +3102,9 @@ importers:
       '@chatbotx.io/integration-telegram':
         specifier: workspace:*
         version: link:../../integrations/telegram
+      '@chatbotx.io/integration-telegram-personal':
+        specifier: workspace:*
+        version: link:../../integrations/telegram-personal
       '@chatbotx.io/integration-threads':
         specifier: workspace:*
         version: link:../../integrations/threads
@@ -3223,6 +3232,9 @@ importers:
       '@chatbotx.io/integration-telegram':
         specifier: workspace:*
         version: link:../../integrations/telegram
+      '@chatbotx.io/integration-telegram-personal':
+        specifier: workspace:*
+        version: link:../../integrations/telegram-personal
       '@chatbotx.io/integration-threads':
         specifier: workspace:*
         version: link:../../integrations/threads

@@ -4,6 +4,7 @@ import "@/polyfill"
 import "@/lib/feeds/register-feed-fetcher"
 import "@/lib/media/register-media-url-importer"
 import "@/features/integration-zalo-personal/lib/register-zalo-proxy-tester"
+import "@/features/integration-telegram-personal/lib/register-telegram-proxy-tester"
 
 // Runtime boundary intentionally matches the spec boundary: this handler
 // only ever serves `publicRouter` (workspace-token / channel-token auth),

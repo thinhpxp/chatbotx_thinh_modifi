@@ -1907,6 +1907,30 @@ chatbotx zalo-personal groups list <id>           # fetch live Zalo groups joine
 chatbotx zalo-personal groups sync <id>           # sync live Zalo groups into local channelGroups
 ```
 
+### `telegram-personal`
+
+A personal Telegram account (via MTProto, no Telegram Business subscription required), connected by QR scan with optional 2FA cloud password support.
+
+```bash
+chatbotx telegram-personal qr-login start                                         # returns a QR login id (--accountId <id> re-auths through that account's proxy)
+chatbotx telegram-personal qr-login get <id>                                      # status qr → qrImage (base64 PNG); password_required → call submit-password; connected → inboxId
+chatbotx telegram-personal qr-login submit-password <id> --password <cloudPass>   # submit Two-Step Verification cloud password
+chatbotx telegram-personal qr-login cancel <id>
+chatbotx telegram-personal list|get <id>
+chatbotx telegram-personal reconnect <id>                                         # restart MTProto listener after transient disconnects
+chatbotx telegram-personal delete <id>                                            # disconnect account and delete stored session
+chatbotx telegram-personal sync-contacts <id>                                     # queue contacts.getContacts sync into workspace CRM
+chatbotx telegram-personal find-user <id> --query <@username|userId|+phone>
+chatbotx telegram-personal history-sync set <id> --enabled true                   # import 90-day 1:1 chats (--aiReadsSyncedHistory true to let AI read them)
+chatbotx telegram-personal history-sync get <id>                                  # latest CoexistSyncRun progress
+chatbotx telegram-personal proxy test --proxyUrl socks5://user:pass@host:1080
+chatbotx telegram-personal proxy set <id> --proxyUrl socks5://user:pass@host:1080 # --proxyUrl null clears the proxy
+chatbotx telegram-personal settings update <id> --aiRepliesToBots false --groupReceiveMode allowlist --groupAiTriggerMode mention_or_prefix
+chatbotx telegram-personal groups list <id>                                       # fetch live groups, supergroups, and broadcast channels
+chatbotx telegram-personal groups sync <id>                                       # sync live groups/channels into local channelGroups
+chatbotx telegram-personal press-callback --messageId <id> --createdAt <iso> --callbackData <token> # trigger an inline bot callback button
+```
+
 ### `channel-groups`
 
 ```bash

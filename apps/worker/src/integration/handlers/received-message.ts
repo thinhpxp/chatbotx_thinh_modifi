@@ -152,6 +152,7 @@ import {
   isInstagramViaFacebook,
   resolveIntegrationContextFromContactInbox,
 } from "../../services/integrations"
+import { resolveTelegramPersonalGroupInbound } from "../../telegram-personal/group-inbound"
 import { resolveZaloPersonalGroupInbound } from "../../zalo-personal/group-inbound"
 import { isCommentReply, processCommentAutomation } from "./comment-automation"
 import type { CommentAutomationChannelType } from "./comment-automation/channel-type"
@@ -539,12 +540,20 @@ export const receiveMessage = async (
     return null
   }
 
-  const groupResolution = await resolveZaloPersonalGroupInbound({
+  const zaloGroupResolution = await resolveZaloPersonalGroupInbound({
     inbox,
     integrationRow,
     contactSourceId: incomingContact.sourceId,
     incomingMessage: rawIncomingMessage ?? null,
   })
+  const groupResolution = zaloGroupResolution.handled
+    ? zaloGroupResolution
+    : await resolveTelegramPersonalGroupInbound({
+        inbox,
+        integrationRow,
+        contactSourceId: incomingContact.sourceId,
+        incomingMessage: rawIncomingMessage ?? null,
+      })
   if (groupResolution.handled && groupResolution.drop) {
     return null
   }
@@ -3274,7 +3283,8 @@ const createNewContactAndContactInbox = async (props: {
   }
 
   if (
-    inbox.channel === "zaloPersonal" &&
+    (inbox.channel === "zaloPersonal" ||
+      inbox.channel === "telegramPersonal") &&
     newContact.kind !== "group" &&
     contactInbox.sourceId
   ) {

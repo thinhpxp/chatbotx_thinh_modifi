@@ -40,6 +40,10 @@ import { processPostPublishJob } from "../post-publish/process-job"
 import { recheckPublishDestinationScopes } from "../publish-destination/recheck-scopes"
 import { processReconnectPublishFanOut } from "../publish-destination/reconnect-fan-out"
 import { refreshPublishDestinationAvatar } from "../publish-destination/refresh-avatar"
+import { handleTelegramPersonalGroupEvent } from "../telegram-personal/group-event"
+import { runTelegramPersonalQrLoginJob } from "../telegram-personal/qr-login"
+import { startTelegramPersonal } from "../telegram-personal/start"
+import { handleTelegramPersonalSyncContacts } from "../telegram-personal/sync-contacts"
 import { logDeliveryJobFailed } from "../temporary-file/errors"
 import { processTemporaryFileDeliveryJob } from "../temporary-file/process-job"
 import { handleZaloPersonalGroupEvent } from "../zalo-personal/group-event"
@@ -145,6 +149,18 @@ async function processLowJob(
           }
           case LowJobAction.zaloPersonalGroupEvent: {
             await handleZaloPersonalGroupEvent(jobData.data)
+            return
+          }
+          case LowJobAction.telegramPersonalQrLogin: {
+            await runTelegramPersonalQrLoginJob(job, token, jobData.data)
+            return
+          }
+          case LowJobAction.telegramPersonalGroupEvent: {
+            await handleTelegramPersonalGroupEvent(jobData.data)
+            return
+          }
+          case LowJobAction.telegramPersonalSyncContacts: {
+            await handleTelegramPersonalSyncContacts(jobData.data)
             return
           }
           case LowJobAction.liveVideoStatusChange: {
@@ -310,6 +326,7 @@ function startLowWorker() {
   // `low` jobs (above). Light I/O that needs an event loop no heavy job blocks,
   // which this process gives; sized by ZALO_PERSONAL_* (docs/zalo-personal.md).
   startZaloPersonal()
+  startTelegramPersonal()
 
   // Knowledge files uploaded to Meta's agent: each streams up to 100 MB for up
   // to 10 minutes, so it has its own queue (it never takes a slot of the

@@ -37,6 +37,9 @@ export const sendTextValidator = {
   [channelTypes.enum.telegram]: sendTextStepSchema.superRefine(
     refineSendTextLengthForChannel(channelTypes.enum.telegram),
   ),
+  [channelTypes.enum.telegramPersonal]: sendTextStepSchema.superRefine(
+    refineSendTextLengthForChannel(channelTypes.enum.telegramPersonal),
+  ),
   [channelTypes.enum.threads]: sendTextStepSchema.superRefine(
     refineSendTextLengthForChannel(channelTypes.enum.threads),
   ),

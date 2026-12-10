@@ -1602,6 +1602,9 @@
     "zaloPersonal": {
       "label": "Zalo Cá nhân"
     },
+    "telegramPersonal": {
+      "label": "Telegram Cá nhân"
+    },
     "telegram": {
       "label": "Telegram",
       "botToken": "Bot Token",
@@ -4926,7 +4929,22 @@
     "sendChannelPostPostRequired": "Hãy chọn một bài viết để gửi.",
     "mediaCaptionUnsupported": "Kênh này không gửi được chú thích kèm media. Hãy xoá chú thích, hoặc chuyển node sang kênh có hỗ trợ chú thích.",
     "mediaCaptionTooLongForChannel": "Chú thích dài hơn mức kênh này cho phép. Hãy rút ngắn lại.",
-    "mediaNoteUnsupported": "Kênh này không gửi được tin nhắn thoại hoặc video tròn. Hãy tắt tuỳ chọn gửi dạng note."
+    "mediaNoteUnsupported": "Kênh này không gửi được tin nhắn thoại hoặc video tròn. Hãy tắt tuỳ chọn gửi dạng note.",
+    "telegramBot": "Bot",
+    "telegramViaBot": "qua {bot}",
+    "telegramEdited": "đã sửa",
+    "telegramRevealSpoiler": "Hiện nội dung ẩn",
+    "telegramReplyKeyboardLabel": "Bàn phím trả lời",
+    "telegramCallbackRequiresPassword": "Cần mật khẩu 2FA Telegram",
+    "telegramCallbackSent": "Đã gửi yêu cầu nút bấm",
+    "quotedMediaPhoto": "Hình ảnh",
+    "quotedMediaVideo": "Video",
+    "quotedMediaAudio": "Âm thanh",
+    "quotedMediaVoice": "Tin nhắn thoại",
+    "quotedMediaSticker": "Nhãn dán",
+    "quotedMediaGif": "GIF",
+    "quotedMediaFile": "Tệp",
+    "you": "Bạn"
   },
   "instagram": {
     "description": "Tích hợp này cho phép bạn tạo bot Instagram.",
@@ -6123,6 +6141,116 @@
       "allowedColumn": "Cho phép",
       "groupColumn": "Nhóm",
       "membersColumn": "Thành viên"
+    }
+  },
+  "telegramPersonal": {
+    "description": "Kết nối tài khoản Telegram cá nhân bằng mã QR (hỗ trợ mật khẩu 2FA) để đồng bộ danh bạ, lịch sử chat 1:1 và nhóm.",
+    "title": "Telegram Cá nhân",
+    "connected": "Đã kết nối tài khoản Telegram Cá nhân",
+    "renewed": "Đã làm mới phiên Telegram Cá nhân",
+    "reconnected": "Đã kết nối lại trình lắng nghe Telegram Cá nhân",
+    "reconnect": "Kết nối lại",
+    "scanAgain": "Quét lại mã QR",
+    "statusLabel": "Trạng thái",
+    "syncContacts": "Đồng bộ danh bạ",
+    "syncContactsQueued": "Đã xếp hàng đồng bộ danh bạ",
+    "disconnectConfirm": "Bạn có chắc muốn ngắt kết nối {name}?",
+    "errors": {
+      "generic": "Đã xảy ra lỗi. Vui lòng thử lại."
+    },
+    "status": {
+      "connected": "Đã kết nối",
+      "needsReauth": "Cần xác thực lại",
+      "paused": "Tạm dừng",
+      "disconnected": "Đã ngắt kết nối"
+    },
+    "lastError": {
+      "sessionExpired": "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng quét lại mã QR.",
+      "floodWait": "Bị Telegram giới hạn tốc độ. Hệ thống sẽ tự động thử lại.",
+      "proxyUnreachable": "Không thể kết nối qua proxy. Vui lòng kiểm tra cấu hình proxy.",
+      "connectionError": "Kết nối bị gián đoạn. Đang thử kết nối lại."
+    },
+    "credentials": {
+      "apiIdLabel": "API ID",
+      "apiHashLabel": "API Hash",
+      "apiHashKeepExisting": "Để trống để giữ nguyên API Hash hiện tại",
+      "description": "Lấy API ID và API Hash tại my.telegram.org/apps."
+    },
+    "qr": {
+      "title": "Kết nối Telegram Cá nhân",
+      "description": "Quét mã QR này từ ứng dụng Telegram trên điện thoại để liên kết tài khoản.",
+      "imageAlt": "Mã QR đăng nhập Telegram",
+      "expiresIn": "Hết hạn sau {seconds} giây",
+      "step1": "Mở ứng dụng Telegram trên điện thoại",
+      "step2": "Vào Cài đặt > Thiết bị > Liên kết thiết bị",
+      "step3": "Hướng camera vào màn hình này",
+      "newCode": "Tạo mã QR mới",
+      "scanned": "Đã quét mã QR! Đang xác nhận đăng nhập...",
+      "preparing": "Đang tạo mã QR...",
+      "expired": "Mã QR đã hết hạn. Hãy tạo mã mới để thử lại.",
+      "cancelled": "Đã hủy đăng nhập bằng mã QR.",
+      "passwordRequired": "Tài khoản bật Xác minh hai bước",
+      "passwordHint": "Gợi ý: {hint}",
+      "passwordLabel": "Mật khẩu đám mây (2FA)",
+      "submitPassword": "Xác nhận mật khẩu",
+      "errors": {
+        "channelDuplicated": "Tài khoản Telegram này đã được kết nối ở một hộp thư khác.",
+        "channelLimitReached": "Bạn đã đạt giới hạn số lượng kênh của gói hiện tại.",
+        "qrNotReady": "Phiên QR chưa sẵn sàng. Vui lòng đợi một lát.",
+        "badPassword": "Mật khẩu 2FA không đúng. Vui lòng thử lại.",
+        "passwordAttemptsExceeded": "Nhập sai mật khẩu quá số lần cho phép. Vui lòng tạo phiên QR mới.",
+        "missingPlatformCredential": "Quản trị viên chưa cấu hình Telegram API ID và API Hash.",
+        "proxyUnreachable": "Không thể kết nối Telegram qua proxy đã cấu hình.",
+        "unknown": "Đăng nhập QR thất bại. Vui lòng thử lại."
+      }
+    },
+    "proxy": {
+      "title": "Cài đặt Proxy",
+      "description": "Cấu hình proxy SOCKS5 hoặc HTTP tùy chọn cho phiên Telegram Cá nhân này.",
+      "current": "Proxy hiện tại: {address}",
+      "urlLabel": "URL Proxy (socks5://user:pass@host:port hoặc http://...)",
+      "ok": "Proxy hoạt động ({ms} ms)",
+      "failed": "Kiểm tra proxy thất bại: {reason}",
+      "remove": "Xóa proxy",
+      "test": "Kiểm tra proxy",
+      "removed": "Đã xóa proxy",
+      "saved": "Đã lưu proxy",
+      "rowLabel": "Proxy: {address}",
+      "rowNone": "Kết nối trực tiếp (không dùng proxy)",
+      "open": "Cấu hình",
+      "fix": "Sửa proxy"
+    },
+    "historySync": {
+      "open": "Đồng bộ lịch sử chat",
+      "title": "Đồng bộ lịch sử chat",
+      "description": "Nhập các cuộc trò chuyện và tin nhắn 1:1 gần đây từ tài khoản Telegram của bạn.",
+      "aiReadsLabel": "Tin nhắn đã tải",
+      "statusLabel": "Trạng thái đồng bộ",
+      "counts": "{contacts} liên hệ · {messages} tin nhắn · {skipped} bỏ qua",
+      "started": "Đã bắt đầu đồng bộ lịch sử",
+      "stopped": "Đã dừng đồng bộ lịch sử",
+      "start": "Bắt đầu đồng bộ",
+      "stop": "Dừng đồng bộ"
+    },
+    "settings": {
+      "open": "Cài đặt tài khoản & nhóm",
+      "title": "Cài đặt Telegram Cá nhân",
+      "description": "Cấu hình phản hồi cho bot và quy tắc AI tự động trả lời trong nhóm/kênh.",
+      "saved": "Đã lưu cài đặt",
+      "aiRepliesToBotsLabel": "Cho phép AI trả lời bot",
+      "aiRepliesToBotsHint": "Mặc định tắt để tránh vòng lặp trả lời tự động với bot và thông báo hệ thống.",
+      "receiveModeLabel": "Chế độ nhận tin nhắn nhóm",
+      "aiTriggerModeLabel": "Chế độ kích hoạt AI trong nhóm",
+      "prefixesLabel": "Tiền tố kích hoạt (phân cách bằng dấu phẩy)",
+      "syncedGroupsTitle": "Nhóm & kênh đã đồng bộ",
+      "refreshGroups": "Làm mới danh sách nhóm",
+      "colGroup": "Nhóm / Kênh",
+      "colMembers": "Thành viên",
+      "colAllowed": "Cho phép AI",
+      "noGroups": "Chưa có nhóm hoặc kênh nào được đồng bộ.",
+      "channelBadge": "Kênh",
+      "readOnlyBadge": "Chỉ đọc",
+      "saveSettings": "Lưu cài đặt"
     }
   },
   "telegram": {
@@ -15942,6 +16070,7 @@
       "update": "Thông tin hoặc cài đặt nhóm đã cập nhật",
       "update_avatar": "Ảnh đại diện nhóm đã được cập nhật",
       "generic": "Hoạt động nhóm đã cập nhật"
-    }
+    },
+    "jumpToQuoted": "Đi tới tin nhắn được trả lời"
   }
 }

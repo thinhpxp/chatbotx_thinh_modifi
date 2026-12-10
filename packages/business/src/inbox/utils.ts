@@ -153,6 +153,13 @@ export function buildInboxLink(
       refKey: "start",
       refValue,
     },
+    telegramPersonal: inbox.integrationTelegramPersonal?.username
+      ? {
+          url: `https://t.me/${inbox.integrationTelegramPersonal.username}`,
+          refKey: "ref",
+          refValue: undefined,
+        }
+      : undefined,
     zalo: {
       url: `https://zalo.me/${inbox.sourceId}`,
       refKey: "ref",
@@ -224,6 +231,7 @@ export function buildPostLink(channel: ChannelType, postId: string): string {
     threads: "",
     whatsapp: "",
     telegram: "",
+    telegramPersonal: "",
     zalo: "",
     zaloPersonal: "",
     line: "",
@@ -248,6 +256,7 @@ export function buildMessageLink(
     threads: "",
     whatsapp: "",
     telegram: "",
+    telegramPersonal: "",
     zalo: "",
     zaloPersonal: "",
     line: "",

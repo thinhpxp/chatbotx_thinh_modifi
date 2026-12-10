@@ -34,6 +34,7 @@ import { integration as integrationMoosend } from "@chatbotx.io/integration-moos
 import { integration as integrationSendGrid } from "@chatbotx.io/integration-sendgrid"
 import { integration as integrationSmtp } from "@chatbotx.io/integration-smtp"
 import { integration as integrationTelegram } from "@chatbotx.io/integration-telegram"
+import { integration as integrationTelegramPersonal } from "@chatbotx.io/integration-telegram-personal"
 import { integration as integrationThreads } from "@chatbotx.io/integration-threads"
 import { integration as integrationTiktok } from "@chatbotx.io/integration-tiktok"
 import { integration as integrationVoice } from "@chatbotx.io/integration-voice"
@@ -78,6 +79,7 @@ export const integrations = {
   sendGrid: integrationSendGrid,
   smtp: integrationSmtp,
   telegram: integrationTelegram,
+  telegramPersonal: integrationTelegramPersonal,
   threads: integrationThreads,
   tiktok: integrationTiktok,
   voice: integrationVoice,
@@ -199,6 +201,11 @@ export const integrationService = {
         columnName = "zaloUserId"
         break
       }
+      case "telegramPersonal": {
+        modelName = "IntegrationTelegramPersonal"
+        columnName = "telegramUserId"
+        break
+      }
       case "instagram":
       case "instagramFacebook": {
         modelName = "IntegrationInstagram"
@@ -286,6 +293,7 @@ export const integrationService = {
       messenger: "IntegrationMessenger",
       smtp: "IntegrationSmtp",
       telegram: "IntegrationTelegram",
+      telegramPersonal: "IntegrationTelegramPersonal",
       tiktok: "IntegrationTiktok",
       voice: "IntegrationVoice",
       webchat: "IntegrationWebchat",

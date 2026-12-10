@@ -81,6 +81,7 @@ export const coexistJobStrategies = {
     action: IntegrationJobAction.coexistWhatsappFlush,
   },
   zaloPersonal: { mode: "listener" },
+  telegramPersonal: { mode: "listener" },
 } satisfies Record<CoexistChannel, CoexistJobStrategy>
 
 /** Channels the scheduler must leave alone (`pickDueRuns.excludeChannels`). */

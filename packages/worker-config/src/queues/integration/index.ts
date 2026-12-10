@@ -347,7 +347,7 @@ export type IntegrationJobDeleteIncomingMessage = {
   } & IncomingMessageChangeOptions
 }
 
-/** The provider edited a message already stored: replace its text. */
+/** The provider edited a message already stored: replace its text (and optional attributes patch). */
 export type IntegrationJobUpdateIncomingMessage = {
   type: typeof IntegrationJobAction.updateIncomingMessage
   data: {
@@ -355,6 +355,7 @@ export type IntegrationJobUpdateIncomingMessage = {
     integrationIdentifier: string
     messageId: string
     newText: string
+    contentAttributesPatch?: Record<string, unknown>
   } & IncomingMessageChangeOptions
 }
 

@@ -28,6 +28,7 @@ import {
   integrationMessengerModel,
   integrationSmtpModel,
   integrationTelegramModel,
+  integrationTelegramPersonalModel,
   integrationThreadsModel,
   integrationTiktokModel,
   integrationVoiceModel,
@@ -826,6 +827,20 @@ class WorkspaceLifecycleService extends BaseService {
         await finish(integrations?.zaloPersonal)
         return
       }
+      case channelTypes.enum.telegramPersonal: {
+        if (removeIntegrationRow && inbox.integrationTelegramPersonal) {
+          await tx
+            .delete(integrationTelegramPersonalModel)
+            .where(
+              eq(
+                integrationTelegramPersonalModel.id,
+                inbox.integrationTelegramPersonal.id,
+              ),
+            )
+        }
+        await finish(integrations?.telegramPersonal)
+        return
+      }
       case channelTypes.enum.telegram: {
         if (removeIntegrationRow && inbox.integrationTelegram) {
           await tx
@@ -943,6 +958,8 @@ const inboxToAuth = (inbox: InboxWithIntegrations): unknown => {
       return inbox.integrationZaloPersonal?.auth
     case channelTypes.enum.telegram:
       return inbox.integrationTelegram?.auth
+    case channelTypes.enum.telegramPersonal:
+      return inbox.integrationTelegramPersonal?.auth
     case channelTypes.enum.tiktok:
       return inbox.integrationTiktok?.auth
     case channelTypes.enum.webchat:

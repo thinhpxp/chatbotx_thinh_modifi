@@ -11,6 +11,7 @@ import { automatedResponseService } from "@chatbotx.io/automated-response"
 import {
   aiAgentService,
   getContactInputAttachments,
+  integrationTelegramPersonalService,
   workspaceService,
 } from "@chatbotx.io/business"
 import { isMessageStorageError } from "@chatbotx.io/database/errors"
@@ -152,6 +153,35 @@ export async function processAutomatedResponse(
       "[automated-response] skipped group message (trigger condition not met)",
     )
     return
+  }
+
+  // Bot & Telegram system (`777000`) messages are delivered to the inbox as
+  // notifications, but skip automated replies unless `aiRepliesToBots` is on.
+  if (
+    !conversation.groupId &&
+    contactInbox.channel === "telegramPersonal" &&
+    triggerMessage?.senderType === "contact" &&
+    triggerMessage.contentAttributes &&
+    typeof triggerMessage.contentAttributes === "object" &&
+    (triggerMessage.contentAttributes as Record<string, unknown>)
+      .senderIsBot === true
+  ) {
+    const tgp =
+      await integrationTelegramPersonalService.findByInboxIdForWorkspace({
+        workspaceId: conversation.workspaceId,
+        inboxId: contactInbox.inboxId,
+      })
+    if (!tgp?.aiRepliesToBots) {
+      logger.debug(
+        {
+          workspaceId: conversation.workspaceId,
+          conversationId: conversation.id,
+          messageId,
+        },
+        "[automated-response] skipped bot message (aiRepliesToBots is disabled)",
+      )
+      return
+    }
   }
 
   const effectiveText = groupTrigger.normalizedText ?? triggerMessage?.text

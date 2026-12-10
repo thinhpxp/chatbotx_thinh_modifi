@@ -188,6 +188,7 @@ const getChannelMultiSelectOptions = (
   { label: t("fields.zaloPersonal.label"), value: "zaloPersonal" },
   { label: t("fields.smtp.label"), value: "smtp" },
   { label: t("fields.telegram.label"), value: "telegram" },
+  { label: t("fields.telegramPersonal.label"), value: "telegramPersonal" },
   { label: t("fields.instagram.label"), value: "instagram" },
   { label: t("fields.tiktok.label"), value: "tiktok" },
 ]

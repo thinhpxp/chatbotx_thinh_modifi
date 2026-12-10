@@ -58,6 +58,7 @@ describe("templateChannelsSchema", () => {
       "threads",
       "tiktok",
       "telegram",
+      "telegramPersonal",
       "line",
       "zalo",
       "zaloPersonal",

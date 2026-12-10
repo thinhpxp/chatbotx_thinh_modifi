@@ -3043,7 +3043,10 @@
     "tiktokPublishing": {
       "label": "Publikasi TikTok"
     },
-    "beta": "Beta"
+    "beta": "Beta",
+    "telegramPersonal": {
+      "label": "Telegram Personal"
+    }
   },
   "flows": {
     "export": {
@@ -4884,7 +4887,22 @@
     "sendChannelPostPostRequired": "Pilih postingan untuk dikirim.",
     "mediaCaptionUnsupported": "Saluran ini tidak dapat mengirim keterangan bersama media. Hapus keterangannya, atau arahkan node ini ke saluran yang mendukungnya.",
     "mediaCaptionTooLongForChannel": "Keterangan lebih panjang dari yang diizinkan saluran ini. Persingkat.",
-    "mediaNoteUnsupported": "Saluran ini tidak dapat mengirim pesan suara atau pesan video bulat. Matikan opsi catatan."
+    "mediaNoteUnsupported": "Saluran ini tidak dapat mengirim pesan suara atau pesan video bulat. Matikan opsi catatan.",
+    "telegramBot": "Bot",
+    "telegramViaBot": "via {bot}",
+    "telegramEdited": "edited",
+    "telegramRevealSpoiler": "Reveal spoiler",
+    "telegramReplyKeyboardLabel": "Reply keyboard",
+    "telegramCallbackRequiresPassword": "Requires Telegram 2FA password",
+    "telegramCallbackSent": "Callback action triggered",
+    "quotedMediaPhoto": "Photo",
+    "quotedMediaVideo": "Video",
+    "quotedMediaAudio": "Audio",
+    "quotedMediaVoice": "Voice message",
+    "quotedMediaSticker": "Sticker",
+    "quotedMediaGif": "GIF",
+    "quotedMediaFile": "File",
+    "you": "You"
   },
   "instagram": {
     "description": "Integrasi ini memungkinkan Anda membuat bot Instagram.",
@@ -15942,6 +15960,117 @@
       "update": "Group settings or name updated",
       "update_avatar": "Group avatar updated",
       "generic": "Group activity updated"
+    },
+    "jumpToQuoted": "Jump to quoted message"
+  },
+  "telegramPersonal": {
+    "description": "Connect your personal Telegram account via QR login (with 2FA cloud password support) to sync contacts, 1:1 chats, and groups.",
+    "title": "Telegram Personal",
+    "connected": "Telegram Personal account connected",
+    "renewed": "Telegram Personal session renewed",
+    "reconnected": "Telegram Personal listener reconnected",
+    "reconnect": "Reconnect",
+    "scanAgain": "Scan QR again",
+    "statusLabel": "Status",
+    "syncContacts": "Sync contacts",
+    "syncContactsQueued": "Contacts sync queued",
+    "disconnectConfirm": "Are you sure you want to disconnect {name}?",
+    "errors": {
+      "generic": "Something went wrong. Please try again."
+    },
+    "status": {
+      "connected": "Connected",
+      "needsReauth": "Needs re-authentication",
+      "paused": "Paused",
+      "disconnected": "Disconnected"
+    },
+    "lastError": {
+      "sessionExpired": "Session expired or revoked. Please scan the QR code again.",
+      "floodWait": "Rate limited by Telegram. Listener will retry automatically.",
+      "proxyUnreachable": "Proxy unreachable. Please check your proxy settings.",
+      "connectionError": "Connection interrupted. Attempting to reconnect."
+    },
+    "credentials": {
+      "apiIdLabel": "API ID",
+      "apiHashLabel": "API Hash",
+      "apiHashKeepExisting": "Leave empty to keep existing API Hash",
+      "description": "Get your API ID and API Hash from my.telegram.org/apps."
+    },
+    "qr": {
+      "title": "Connect Telegram Personal",
+      "description": "Scan this QR code from the Telegram mobile app to link your account.",
+      "imageAlt": "Telegram QR login code",
+      "expiresIn": "Expires in {seconds}s",
+      "step1": "Open Telegram on your phone",
+      "step2": "Go to Settings > Devices > Link Desktop Device",
+      "step3": "Point your phone camera at this screen",
+      "newCode": "Generate new QR code",
+      "scanned": "QR code scanned! Confirming sign-in...",
+      "preparing": "Generating QR code...",
+      "expired": "QR code expired. Generate a new one to try again.",
+      "cancelled": "QR login was cancelled.",
+      "passwordRequired": "Two-Step Verification enabled",
+      "passwordHint": "Hint: {hint}",
+      "passwordLabel": "Cloud password",
+      "submitPassword": "Verify password",
+      "errors": {
+        "channelDuplicated": "This Telegram account is already connected to another inbox.",
+        "channelLimitReached": "You have reached the maximum number of channels for your plan.",
+        "qrNotReady": "QR session is not ready yet. Please wait a moment.",
+        "badPassword": "Incorrect 2FA password. Please try again.",
+        "passwordAttemptsExceeded": "Too many failed password attempts. Please start a new QR login.",
+        "missingPlatformCredential": "Telegram API ID and API Hash are not configured by the platform administrator.",
+        "proxyUnreachable": "Cannot reach Telegram through the configured proxy.",
+        "unknown": "QR login failed. Please try again."
+      }
+    },
+    "proxy": {
+      "title": "Proxy settings",
+      "description": "Configure an optional SOCKS5 or HTTP proxy for this Telegram Personal session.",
+      "current": "Current proxy: {address}",
+      "urlLabel": "Proxy URL (socks5://user:pass@host:port or http://...)",
+      "ok": "Proxy reachable ({ms} ms)",
+      "failed": "Proxy check failed: {reason}",
+      "remove": "Remove proxy",
+      "test": "Test proxy",
+      "removed": "Proxy removed",
+      "saved": "Proxy saved",
+      "rowLabel": "Proxy: {address}",
+      "rowNone": "Direct connection (no proxy)",
+      "open": "Configure",
+      "fix": "Fix proxy"
+    },
+    "historySync": {
+      "open": "Chat history sync",
+      "title": "Chat history sync",
+      "description": "Import recent 1:1 conversations and messages from your Telegram account.",
+      "aiReadsLabel": "Messages loaded",
+      "statusLabel": "Sync status",
+      "counts": "{contacts} contacts · {messages} messages · {skipped} skipped",
+      "started": "History sync started",
+      "stopped": "History sync stopped",
+      "start": "Start sync",
+      "stop": "Stop sync"
+    },
+    "settings": {
+      "open": "Account & group settings",
+      "title": "Telegram Personal settings",
+      "description": "Configure bot reply behavior and group/channel AI auto-reply rules.",
+      "saved": "Settings saved",
+      "aiRepliesToBotsLabel": "Allow AI to reply to bots",
+      "aiRepliesToBotsHint": "Disabled by default to prevent automated reply loops with bots and service notifications.",
+      "receiveModeLabel": "Group message receiving mode",
+      "aiTriggerModeLabel": "Group AI trigger mode",
+      "prefixesLabel": "Trigger prefixes (comma-separated)",
+      "syncedGroupsTitle": "Synced groups & channels",
+      "refreshGroups": "Refresh groups",
+      "colGroup": "Group / Channel",
+      "colMembers": "Members",
+      "colAllowed": "Allow AI",
+      "noGroups": "No groups or channels synced yet.",
+      "channelBadge": "Channel",
+      "readOnlyBadge": "Read-only",
+      "saveSettings": "Save settings"
     }
   }
 }

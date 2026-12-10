@@ -135,6 +135,7 @@ export const broadcastSubactionAudienceRules: Record<
   lineAllContacts: { requiresRecentInteractionWindow: false },
   tiktokActiveContacts: { requiresRecentInteractionWindow: true },
   zaloPersonalAllContacts: { requiresRecentInteractionWindow: false },
+  telegramPersonalAllContacts: { requiresRecentInteractionWindow: false },
 }
 
 export const requiresRecentInteractionWindow = (
@@ -207,6 +208,12 @@ export const broadcastChannelCapabilities: readonly BroadcastChannelCapability[]
       channel: "zaloPersonal",
       subactions: ["zaloPersonalAllContacts"],
       defaultSubaction: "zaloPersonalAllContacts",
+      supportsTemplateBroadcast: false,
+    },
+    {
+      channel: "telegramPersonal",
+      subactions: ["telegramPersonalAllContacts"],
+      defaultSubaction: "telegramPersonalAllContacts",
       supportsTemplateBroadcast: false,
     },
   ]

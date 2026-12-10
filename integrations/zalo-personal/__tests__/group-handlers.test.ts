@@ -195,4 +195,131 @@ describe("zalo-personal group handlers", () => {
       avatar: "https://zalo.me/group-full.jpg",
     })
   })
+
+  it("preserves quote on incoming 1:1 DM without adding zaloGroupSender", async () => {
+    const result = await receiveMessage({
+      ctx,
+      data: {
+        integrationType: "zaloPersonal",
+        integrationIdentifier: "owner-1",
+        payload: {
+          kind: "message",
+          threadType: "user",
+          msgId: "dm-2",
+          cliMsgId: "dc-2",
+          threadId: "user-123",
+          senderId: "user-123",
+          fromSelf: false,
+          ts: 1_700_000_100_000,
+          msgType: "webchat",
+          content: "Em trả lời tin nhắn này nhé",
+          quote: {
+            msgId: "dm-1",
+            cliMsgId: "dc-1",
+            senderId: "owner-1",
+            senderName: "Shop",
+            text: "Anh xác nhận đơn giúp em",
+          },
+        },
+      },
+    })
+
+    expect(result).not.toBeNull()
+    expect(result?.contact).toEqual({ sourceId: "user-123" })
+    expect(result?.message.text).toBe("Em trả lời tin nhắn này nhé")
+    expect(result?.message.contentAttributes?.zaloGroupSender).toBeUndefined()
+    expect(result?.message.contentAttributes?.quote).toEqual({
+      msgId: "dm-1",
+      cliMsgId: "dc-1",
+      senderId: "owner-1",
+      senderName: "Shop",
+      text: "Anh xác nhận đơn giúp em",
+    })
+  })
+
+  it("sends outgoing 1:1 DM quote resolving uidFrom for contact and self messages", async () => {
+    await sendMessage({
+      ctx,
+      data: {
+        contact: { id: "c-2", sourceId: "user-123" } as never,
+        message: {
+          id: "m-2",
+          workspaceId: "w-1",
+          conversationId: "conv-2",
+          contentType: "text",
+          messageType: "outgoing",
+          text: "Dạ vâng ạ",
+          contentAttributes: {
+            quote: {
+              msgId: "dm-1",
+              cliMsgId: "dc-1",
+              text: "Shop check giúp mình nhé",
+              ts: "1700000000000",
+            },
+          },
+        },
+      },
+    })
+
+    expect(fakeApi.sendMessage).toHaveBeenLastCalledWith(
+      {
+        msg: "Dạ vâng ạ",
+        mentions: undefined,
+        quote: {
+          content: "Shop check giúp mình nhé",
+          msgType: "webchat",
+          propertyExt: undefined,
+          uidFrom: "user-123",
+          msgId: "dm-1",
+          cliMsgId: "dc-1",
+          ts: "1700000000000",
+          ttl: 0,
+        },
+      },
+      "user-123",
+      ThreadType.User,
+    )
+
+    await sendMessage({
+      ctx,
+      data: {
+        contact: { id: "c-2", sourceId: "user-123" } as never,
+        message: {
+          id: "m-3",
+          workspaceId: "w-1",
+          conversationId: "conv-2",
+          contentType: "text",
+          messageType: "outgoing",
+          text: "Em bổ sung thông tin đơn này ạ",
+          contentAttributes: {
+            quote: {
+              msgId: "dm-own-1",
+              fromSelf: true,
+              text: "Mã đơn #9921",
+              ts: "1700000005000",
+            },
+          },
+        },
+      },
+    })
+
+    expect(fakeApi.sendMessage).toHaveBeenLastCalledWith(
+      {
+        msg: "Em bổ sung thông tin đơn này ạ",
+        mentions: undefined,
+        quote: {
+          content: "Mã đơn #9921",
+          msgType: "webchat",
+          propertyExt: undefined,
+          uidFrom: "owner-1",
+          msgId: "dm-own-1",
+          cliMsgId: "dm-own-1",
+          ts: "1700000005000",
+          ttl: 0,
+        },
+      },
+      "user-123",
+      ThreadType.User,
+    )
+  })
 })

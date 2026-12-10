@@ -1,5 +1,6 @@
 import {
   channelGroupService,
+  integrationTelegramPersonalService,
   integrationZaloPersonalService,
 } from "@chatbotx.io/business"
 import {
@@ -7,7 +8,9 @@ import {
   notFoundException,
 } from "@chatbotx.io/business/errors"
 import type { ChannelGroupMemberRole } from "@chatbotx.io/database/partials"
+import type { TelegramPersonalAuthValue } from "@chatbotx.io/integration-telegram-personal"
 import type { ZaloPersonalAuthValue } from "@chatbotx.io/integration-zalo-personal"
+import { toTelegramPersonalRequestError } from "@/features/integration-telegram-personal/lib/manage-telegram-personal"
 import { toZaloPersonalRequestError } from "@/features/integration-zalo-personal/lib/manage-zalo-personal"
 import { integrations } from "@/integration"
 
@@ -88,9 +91,89 @@ export async function syncWorkspaceChannelGroupMembers(input: {
     id: input.groupId,
   })
 
+  if (group.channel === "telegramPersonal") {
+    const integration =
+      await integrationTelegramPersonalService.findByInboxIdForWorkspace({
+        workspaceId: input.workspaceId,
+        inboxId: group.inboxId,
+      })
+    let details: Awaited<
+      ReturnType<
+        typeof integrations.telegramPersonal.runAction<"getGroupDetails">
+      >
+    >
+    try {
+      details = await integrations.telegramPersonal.runAction(
+        "getGroupDetails",
+        {
+          auth: integration.auth as TelegramPersonalAuthValue,
+          groupId: group.sourceId,
+          memberLimit: 200,
+        },
+      )
+    } catch (error) {
+      throw toTelegramPersonalRequestError(error)
+    }
+    if (!details || (!details.group && details.members.length === 0)) {
+      throw notFoundException("Group or channel not found on Telegram")
+    }
+    const liveGroup = details.group
+    const adminSet = new Set(liveGroup?.adminIds ?? [])
+    const now = new Date()
+    const updatedGroup = await channelGroupService.updateGroupSettings({
+      workspaceId: input.workspaceId,
+      groupId: group.id,
+      name: liveGroup?.name || group.name,
+      avatar: liveGroup?.avatar ?? group.avatar,
+      memberCount: Math.max(
+        liveGroup?.memberCount ?? 0,
+        details.members.length,
+      ),
+      lastSyncedAt: now,
+      metadata: {
+        ...(group.metadata ?? {}),
+        ...(liveGroup
+          ? {
+              chatKind: liveGroup.chatKind,
+              accessHash: liveGroup.accessHash,
+              username: liveGroup.username,
+              isForum: liveGroup.isForum,
+              readOnly: liveGroup.readOnly,
+            }
+          : {}),
+        creatorId: liveGroup?.creatorId ?? null,
+        adminIds: liveGroup?.adminIds ?? [],
+      },
+    })
+    for (const member of details.members) {
+      let role: ChannelGroupMemberRole = "member"
+      if (liveGroup?.creatorId === member.uid) {
+        role = "owner"
+      } else if (adminSet.has(member.uid)) {
+        role = "admin"
+      }
+      await channelGroupService.upsertMember({
+        workspaceId: input.workspaceId,
+        inboxId: group.inboxId,
+        groupId: group.id,
+        externalUserId: member.uid,
+        displayName: member.displayName || member.username || member.uid,
+        zaloName: member.username ?? null,
+        avatar: member.avatar ?? null,
+        role,
+        lastSeenAt: now,
+        leftAt: null,
+      })
+    }
+    return {
+      group: updatedGroup,
+      syncedMembers: details.members.length,
+    }
+  }
+
   if (group.channel !== "zaloPersonal") {
     throw new ChatbotXException(
-      "Member sync is only supported for Zalo personal groups.",
+      "Member sync is only supported for Zalo personal or Telegram personal groups.",
       "channelGroupSyncUnsupported",
       400,
     )

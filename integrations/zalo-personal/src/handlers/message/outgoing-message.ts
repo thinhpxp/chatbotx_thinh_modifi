@@ -115,6 +115,7 @@ const toZaloMentions = (
 
 const toZaloQuote = (
   contentAttributes: Record<string, unknown> | null | undefined,
+  fallback?: { ownUid: string; threadId: string; isGroup: boolean },
 ): SendMessageQuote | undefined => {
   const raw = contentAttributes?.quote
   if (!raw || typeof raw !== "object") {
@@ -122,7 +123,14 @@ const toZaloQuote = (
   }
   const q = raw as Record<string, unknown>
   const msgId = typeof q.msgId === "string" ? q.msgId : ""
-  const uidFrom = typeof q.senderId === "string" ? q.senderId : ""
+  let uidFrom = typeof q.senderId === "string" ? q.senderId : ""
+  if (!uidFrom && fallback) {
+    if (q.fromSelf === true) {
+      uidFrom = fallback.ownUid
+    } else if (!fallback.isGroup) {
+      uidFrom = fallback.threadId
+    }
+  }
   if (!(msgId && uidFrom)) {
     return
   }
@@ -311,6 +319,7 @@ const kindOfAttachment = (
 export const sendMessage: MessageHandlers<ZaloPersonalAuthValue>["sendMessage"] =
   async ({ ctx, data: { contact, message } }) => {
     const threadId = requireThreadId(contact.sourceId)
+    const parsedTarget = parseZaloThreadTarget(threadId)
     const contentAttrs = message.contentAttributes ?? undefined
     const messageIds = await sendPlan(ctx, threadId, {
       text: message.text ? splitText(message.text) : [],
@@ -321,7 +330,11 @@ export const sendMessage: MessageHandlers<ZaloPersonalAuthValue>["sendMessage"] 
           kind: kindOfAttachment(attachment),
         })),
       mentions: toZaloMentions(contentAttrs),
-      quote: toZaloQuote(contentAttrs),
+      quote: toZaloQuote(contentAttrs, {
+        ownUid: ctx.auth.zaloUserId,
+        threadId: parsedTarget.threadId,
+        isGroup: parsedTarget.threadType === ThreadType.Group,
+      }),
     })
     return { messageIds, sentCount: messageIds.length }
   }

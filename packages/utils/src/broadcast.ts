@@ -18,6 +18,7 @@ export const broadcastSubactions = z.enum([
   "whatsappWithin24Hours",
   "instagramActiveContacts",
   "telegramAllContacts",
+  "telegramPersonalAllContacts",
   "lineAllContacts",
   "tiktokActiveContacts",
   "zaloPersonalAllContacts",

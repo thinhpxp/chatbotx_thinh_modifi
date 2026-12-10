@@ -38,6 +38,9 @@ export const LowJobAction = {
   recheckPublishDestinationScopes: "recheckPublishDestinationScopes",
   zaloPersonalQrLogin: "zaloPersonalQrLogin",
   zaloPersonalGroupEvent: "zaloPersonalGroupEvent",
+  telegramPersonalQrLogin: "telegramPersonalQrLogin",
+  telegramPersonalGroupEvent: "telegramPersonalGroupEvent",
+  telegramPersonalSyncContacts: "telegramPersonalSyncContacts",
   // Routed here by `enqueueIntegrationJob`; same strings as IntegrationJobAction.
   messageStatus: "messageStatus",
   contactMarkAsRead: "contactMarkAsRead",
@@ -280,6 +283,9 @@ export const zaloPersonalGroupEventJobId = (
 export type LowJobData =
   | LowJobZaloPersonalQrLogin
   | LowJobZaloPersonalGroupEvent
+  | LowJobTelegramPersonalQrLogin
+  | LowJobTelegramPersonalGroupEvent
+  | LowJobTelegramPersonalSyncContacts
   | LowJobRecheckPublishDestinationScopes
   | LowJobReconnectPublishFanOut
   | LowJobRefreshPublishDestinationAvatar
@@ -326,6 +332,107 @@ export const enqueueZaloPersonalGroupEvent = (
     { type: LowJobAction.zaloPersonalGroupEvent, data },
     {
       jobId: zaloPersonalGroupEventJobId(data.zaloUserId, data.event),
+      removeOnComplete: { age: 3600, count: 1000 },
+      removeOnFail: { count: 1000 },
+    },
+  )
+
+export type LowJobTelegramPersonalQrLogin = {
+  type: typeof LowJobAction.telegramPersonalQrLogin
+  data: {
+    sessionId: string
+    workspaceId: string
+  }
+}
+
+export const telegramPersonalQrLoginJobId = (sessionId: string): string =>
+  `tg-qr-${sessionId}`
+
+export type TelegramGroupEventJobPayload = {
+  kind: "groupEvent"
+  groupId: string
+  accessHash?: string | null
+  chatKind: "group" | "supergroup" | "channel"
+  eventType: "join" | "leave" | "remove_member" | "update" | "update_avatar"
+  actorId?: string | null
+  groupName?: string | null
+  ts?: number | null
+  updateMembers?: Array<{
+    uid: string
+    displayName: string
+    username?: string | null
+  }>
+}
+
+export type LowJobTelegramPersonalGroupEvent = {
+  type: typeof LowJobAction.telegramPersonalGroupEvent
+  data: {
+    workspaceId: string
+    inboxId: string
+    integrationId: string
+    telegramUserId: string
+    event: TelegramGroupEventJobPayload
+  }
+}
+
+export const telegramPersonalGroupEventJobId = (
+  telegramUserId: string,
+  event: TelegramGroupEventJobPayload,
+): string =>
+  `tgp-grp-${telegramUserId}-${event.groupId}-${event.eventType}-${event.ts ?? Date.now()}`.replaceAll(
+    ":",
+    "-",
+  )
+
+export type LowJobTelegramPersonalSyncContacts = {
+  type: typeof LowJobAction.telegramPersonalSyncContacts
+  data: {
+    workspaceId: string
+    inboxId: string
+    integrationId: string
+    telegramUserId: string
+  }
+}
+
+export const telegramPersonalSyncContactsJobId = (
+  integrationId: string,
+): string => `tgp-contacts-${integrationId}`
+
+export const enqueueTelegramPersonalQrLogin = (
+  data: LowJobTelegramPersonalQrLogin["data"],
+) =>
+  lowQueue.add(
+    LowJobAction.telegramPersonalQrLogin,
+    { type: LowJobAction.telegramPersonalQrLogin, data },
+    {
+      jobId: telegramPersonalQrLoginJobId(data.sessionId),
+      attempts: 1,
+      removeOnComplete: true,
+      removeOnFail: { count: 1000 },
+    },
+  )
+
+export const enqueueTelegramPersonalGroupEvent = (
+  data: LowJobTelegramPersonalGroupEvent["data"],
+) =>
+  lowQueue.add(
+    LowJobAction.telegramPersonalGroupEvent,
+    { type: LowJobAction.telegramPersonalGroupEvent, data },
+    {
+      jobId: telegramPersonalGroupEventJobId(data.telegramUserId, data.event),
+      removeOnComplete: { age: 3600, count: 1000 },
+      removeOnFail: { count: 1000 },
+    },
+  )
+
+export const enqueueTelegramPersonalSyncContacts = (
+  data: LowJobTelegramPersonalSyncContacts["data"],
+) =>
+  lowQueue.add(
+    LowJobAction.telegramPersonalSyncContacts,
+    { type: LowJobAction.telegramPersonalSyncContacts, data },
+    {
+      jobId: telegramPersonalSyncContactsJobId(data.integrationId),
       removeOnComplete: { age: 3600, count: 1000 },
       removeOnFail: { count: 1000 },
     },

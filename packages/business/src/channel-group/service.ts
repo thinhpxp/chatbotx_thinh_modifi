@@ -12,6 +12,7 @@ import type {
 import { BaseService } from "../base.service"
 import { contactInboxService } from "../contact-inbox/service"
 import { notFoundException } from "../errors"
+import { integrationTelegramPersonalService } from "../integration-telegram-personal/service"
 import { integrationZaloPersonalService } from "../integration-zalo-personal/service"
 
 class ChannelGroupService extends BaseService {
@@ -226,12 +227,19 @@ class ChannelGroupService extends BaseService {
     }
 
     const { contactId, isNew } =
-      await integrationZaloPersonalService.findOrCreateContact({
-        workspaceId: input.workspaceId,
-        inboxId: group.inboxId,
-        zaloUserId: member.externalUserId,
-        firstName: member.displayName,
-      })
+      group.channel === "telegramPersonal"
+        ? await integrationTelegramPersonalService.findOrCreateContact({
+            workspaceId: input.workspaceId,
+            inboxId: group.inboxId,
+            telegramUserId: member.externalUserId,
+            firstName: member.displayName,
+          })
+        : await integrationZaloPersonalService.findOrCreateContact({
+            workspaceId: input.workspaceId,
+            inboxId: group.inboxId,
+            zaloUserId: member.externalUserId,
+            firstName: member.displayName,
+          })
 
     if (member.avatar) {
       await db

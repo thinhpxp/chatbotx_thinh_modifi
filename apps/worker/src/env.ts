@@ -255,6 +255,19 @@ export const env = createEnv({
       .default(200),
     // Off: this process holds no Zalo socket (other replicas still can).
     ZALO_PERSONAL_LISTENER_ENABLED: z.stringbool().default(true),
+    TELEGRAM_PERSONAL_QR_CONCURRENCY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(200)
+      .default(10),
+    TELEGRAM_PERSONAL_MAX_LISTENERS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(5000)
+      .default(200),
+    TELEGRAM_PERSONAL_LISTENER_ENABLED: z.stringbool().default(true),
     // Temporary-file deliveries (today: knowledge files to Meta's agent): each streams up to 100 MB for up
     // to 10 minutes, so few run at once per process; the per-minute limit is
     // global (BullMQ keeps it in Redis, across every worker process).

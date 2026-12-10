@@ -1,5 +1,6 @@
 import {
   channelGroupService,
+  integrationTelegramPersonalService,
   integrationZaloPersonalService,
 } from "@chatbotx.io/business"
 import type {
@@ -106,7 +107,7 @@ export async function evaluateGroupAutomationTrigger({
     }
   }
 
-  const [group, integration] = await Promise.all([
+  const [group, zaloIntegration, telegramIntegration] = await Promise.all([
     channelGroupService.findById({
       workspaceId: conversation.workspaceId,
       id: conversation.groupId,
@@ -117,7 +118,21 @@ export async function evaluateGroupAutomationTrigger({
           inboxId: contactInbox.inboxId,
         })
       : Promise.resolve(null),
+    contactInbox.channel === "telegramPersonal"
+      ? integrationTelegramPersonalService.findByInboxIdForWorkspace({
+          workspaceId: conversation.workspaceId,
+          inboxId: contactInbox.inboxId,
+        })
+      : Promise.resolve(null),
   ])
+
+  const integration = zaloIntegration ?? telegramIntegration
+  const ownerUid =
+    zaloIntegration?.zaloUserId ?? telegramIntegration?.telegramUserId
+  const contentAttributes = readContentAttributes(triggerMessage)
+  if (contentAttributes?.readOnly === true) {
+    return { allowed: false, normalizedText: null }
+  }
 
   const mode =
     group?.aiTriggerMode ??
@@ -135,8 +150,7 @@ export async function evaluateGroupAutomationTrigger({
     }
   }
 
-  const contentAttributes = readContentAttributes(triggerMessage)
-  if (hasOwnerMention(contentAttributes, integration?.zaloUserId)) {
+  if (hasOwnerMention(contentAttributes, ownerUid)) {
     return {
       allowed: true,
       normalizedText: triggerMessage?.text ?? null,

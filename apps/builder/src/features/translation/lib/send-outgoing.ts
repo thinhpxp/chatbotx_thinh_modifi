@@ -19,6 +19,7 @@ type GroupMentionInput = {
 async function resolveGroupContentAttributes(props: {
   workspaceId: string
   conversationId: string
+  contactInboxSourceId?: string | null
   mentions?: GroupMentionInput[]
   quoteMessageId?: string
   quoteMessageCreatedAt?: Date
@@ -51,11 +52,17 @@ async function resolveGroupContentAttributes(props: {
             groupSender?: { externalUserId?: string; displayName?: string }
           })
         : null
+    const isFromSelf = quoted.messageType === "outgoing"
+    const fallbackDmSenderId =
+      !isFromSelf && props.contactInboxSourceId
+        ? props.contactInboxSourceId
+        : undefined
+    const resolvedSenderId =
+      quotedAttrs?.groupSender?.externalUserId ?? fallbackDmSenderId
     attrs.quote = {
       msgId: quoted.sourceId ?? quoted.id,
-      ...(quotedAttrs?.groupSender?.externalUserId
-        ? { senderId: quotedAttrs.groupSender.externalUserId }
-        : {}),
+      ...(resolvedSenderId ? { senderId: resolvedSenderId } : {}),
+      ...(isFromSelf ? { fromSelf: true } : {}),
       ...(quotedAttrs?.groupSender?.displayName
         ? { senderName: quotedAttrs.groupSender.displayName }
         : {}),
@@ -116,6 +123,7 @@ export async function sendOutgoing<
   const groupContentAttributes = await resolveGroupContentAttributes({
     workspaceId: props.workspaceId,
     conversationId: props.conversation.id,
+    contactInboxSourceId: props.contactInbox.sourceId,
     mentions,
     quoteMessageId,
     quoteMessageCreatedAt,

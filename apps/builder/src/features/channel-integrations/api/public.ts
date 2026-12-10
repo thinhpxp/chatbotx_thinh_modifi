@@ -302,8 +302,8 @@ const coexistStatusResponse = z.object({
  * builder's toggle.
  */
 export const createCoexistRoute = (
-  // Zalo personal has its own `zaloPersonal.*HistorySync` procedures.
-  channel: Exclude<CoexistChannel, "zaloPersonal">,
+  // Zalo personal & Telegram personal have their own `*HistorySync` procedures.
+  channel: Exclude<CoexistChannel, "zaloPersonal" | "telegramPersonal">,
 ) => {
   const label = channelLabels[channel]
   const listOperation = channelListOperations[channel]

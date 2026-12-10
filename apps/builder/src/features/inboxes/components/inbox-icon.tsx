@@ -104,6 +104,11 @@ export const INBOX_ICON_CONFIG: Record<ChannelType, InboxIconConfig> = {
     fill: SiTelegramHex,
     defaultLabelKey: "fields.telegram.label",
   },
+  telegramPersonal: {
+    Icon: SiTelegram,
+    fill: SiTelegramHex,
+    defaultLabelKey: "fields.telegramPersonal.label",
+  },
   tiktok: {
     Icon: SiTiktok,
     fill: SiTiktokHex,

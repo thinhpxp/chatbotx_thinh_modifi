@@ -184,11 +184,18 @@ export const applyIncomingTextUpdate = async (props: {
   integrationIdentifier: string
   sourceId: string
   newText: string
+  contentAttributesPatch?: Record<string, unknown>
   action: string
   waitForIngress?: boolean
   onMissing: () => void
 }): Promise<void> => {
-  const { integrationType, integrationIdentifier, sourceId, newText } = props
+  const {
+    integrationType,
+    integrationIdentifier,
+    sourceId,
+    newText,
+    contentAttributesPatch,
+  } = props
 
   const { inbox } =
     await integrationService.identifyInboxAndIntegrationAuthFromIdentifier(
@@ -207,6 +214,16 @@ export const applyIncomingTextUpdate = async (props: {
     return
   }
 
+  let mergedContentAttributes: Record<string, unknown> | null = null
+  if (contentAttributesPatch) {
+    const merged = await messageService.mergeContentAttributesBySourceId({
+      sourceId,
+      workspaceId: inbox.workspaceId,
+      overlay: contentAttributesPatch,
+    })
+    mergedContentAttributes = merged?.contentAttributes ?? null
+  }
+
   const route = await findRealtimeRoute({
     workspaceId: inbox.workspaceId,
     conversationId: updated.conversationId,
@@ -222,8 +239,8 @@ export const applyIncomingTextUpdate = async (props: {
   await publishChange({
     conversationId: updated.conversationId,
     waitForIngress: props.waitForIngress === true,
-    publish: () =>
-      queueWorkspaceRealtimeEvent(inbox.workspaceId, {
+    publish: async () => {
+      await queueWorkspaceRealtimeEvent(inbox.workspaceId, {
         eventType: RealtimeEventType.messageUpdated,
         data: {
           messageId: updated.id,
@@ -231,7 +248,18 @@ export const applyIncomingTextUpdate = async (props: {
           removedAttachment: false,
         },
         route,
-      }),
+      })
+      if (mergedContentAttributes) {
+        await queueWorkspaceRealtimeEvent(inbox.workspaceId, {
+          eventType: RealtimeEventType.messageContentUpdated,
+          data: {
+            messageId: updated.id,
+            contentAttributes: mergedContentAttributes,
+          },
+          route,
+        })
+      }
+    },
   })
 }
 
@@ -246,6 +274,7 @@ export const updateIncomingMessage = async (
     integrationIdentifier: props.integrationIdentifier,
     sourceId: props.messageId,
     newText: props.newText,
+    contentAttributesPatch: props.contentAttributesPatch,
     action,
     waitForIngress: props.retryIfMissing === true,
     onMissing: () =>

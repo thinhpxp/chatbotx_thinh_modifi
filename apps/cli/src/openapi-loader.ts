@@ -214,6 +214,29 @@ const COMMAND_NAME_OVERRIDES: Readonly<Record<string, string>> = {
   "PUT /v1/zalo-personal/{id}/history-sync": "zalo-personal:history-sync:set",
   "POST /v1/zalo-personal/proxy-tests": "zalo-personal:proxy:test",
   "PUT /v1/zalo-personal/{id}/proxy": "zalo-personal:proxy:set",
+  // Telegram personal: verbs on an account / QR login, mirroring zalo-personal.
+  "POST /v1/telegram-personal/qr-logins": "telegram-personal:qr-login:start",
+  "GET /v1/telegram-personal/qr-logins/{id}": "telegram-personal:qr-login:get",
+  "POST /v1/telegram-personal/qr-logins/{id}/password":
+    "telegram-personal:qr-login:submit-password",
+  "POST /v1/telegram-personal/qr-logins/{id}/cancel":
+    "telegram-personal:qr-login:cancel",
+  "POST /v1/telegram-personal/{id}/reconnect": "telegram-personal:reconnect",
+  "PATCH /v1/telegram-personal/{id}/settings":
+    "telegram-personal:settings:update",
+  "POST /v1/telegram-personal/proxy/test": "telegram-personal:proxy:test",
+  "PUT /v1/telegram-personal/{id}/proxy": "telegram-personal:proxy:set",
+  "POST /v1/telegram-personal/{id}/sync-contacts":
+    "telegram-personal:sync-contacts",
+  "GET /v1/telegram-personal/{id}/history-sync":
+    "telegram-personal:history-sync:get",
+  "PUT /v1/telegram-personal/{id}/history-sync":
+    "telegram-personal:history-sync:set",
+  "GET /v1/telegram-personal/{id}/groups": "telegram-personal:groups:list",
+  "POST /v1/telegram-personal/{id}/groups/sync":
+    "telegram-personal:groups:sync",
+  "POST /v1/telegram-personal/{id}/find-user": "telegram-personal:find-user",
+  "POST /v1/telegram-personal/callbacks": "telegram-personal:press-callback",
   // Verbs on the conversation's translation, not sub-resources to "add"
   // (they would derive the unhelpful `conversations:request:add` / `:preview:add`).
   "POST /v1/conversations/{conversationId}/translation/requests":

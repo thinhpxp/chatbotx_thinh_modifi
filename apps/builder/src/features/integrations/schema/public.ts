@@ -14,6 +14,7 @@ export const tokenRefreshErrorChannel = z.enum([
   "threads",
   "line",
   "zaloPersonal",
+  "telegramPersonal",
 ])
 
 export const tokenRefreshErrorResource = z.object({

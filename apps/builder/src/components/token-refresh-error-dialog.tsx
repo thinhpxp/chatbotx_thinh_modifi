@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { InboxIcon } from "@/features/inboxes/components/inbox-icon"
+import { telegramPersonalSettingsPath } from "@/features/integration-telegram-personal/lib/constants"
 import { zaloPersonalSettingsPath } from "@/features/integration-zalo-personal/lib/constants"
 import { workspaceSettingsChannelsPath } from "@/lib/workspace/settings-paths"
 
@@ -33,6 +34,13 @@ const ZALO_PERSONAL_ERROR_KEYS: Record<string, string> = {
   proxy_unreachable: "zaloPersonal.lastError.proxyUnreachable",
   session_expired: "zaloPersonal.lastError.sessionExpired",
   session_replaced: "zaloPersonal.lastError.sessionReplaced",
+}
+
+const TELEGRAM_PERSONAL_ERROR_KEYS: Record<string, string> = {
+  proxy_unreachable: "telegramPersonal.lastError.proxyUnreachable",
+  session_expired: "telegramPersonal.lastError.sessionExpired",
+  flood_wait: "telegramPersonal.lastError.floodWait",
+  connection_error: "telegramPersonal.lastError.connectionError",
 }
 
 export function TokenRefreshErrorDialog({
@@ -76,9 +84,17 @@ export function TokenRefreshErrorDialog({
                 <p className="font-medium">{integration.name}</p>
                 <p className="text-muted-foreground">
                   {integration.channel === "zaloPersonal" &&
-                  ZALO_PERSONAL_ERROR_KEYS[integration.error]
-                    ? t(ZALO_PERSONAL_ERROR_KEYS[integration.error])
-                    : integration.error}
+                    ZALO_PERSONAL_ERROR_KEYS[integration.error] &&
+                    t(ZALO_PERSONAL_ERROR_KEYS[integration.error])}
+                  {integration.channel === "telegramPersonal" &&
+                    TELEGRAM_PERSONAL_ERROR_KEYS[integration.error] &&
+                    t(TELEGRAM_PERSONAL_ERROR_KEYS[integration.error])}
+                  {!(
+                    (integration.channel === "zaloPersonal" &&
+                      ZALO_PERSONAL_ERROR_KEYS[integration.error]) ||
+                    (integration.channel === "telegramPersonal" &&
+                      TELEGRAM_PERSONAL_ERROR_KEYS[integration.error])
+                  ) && integration.error}
                 </p>
               </div>
               {integration.channel === "zaloPersonal" && (
@@ -101,6 +117,22 @@ export function TokenRefreshErrorDialog({
                     integration.error === "proxy_unreachable"
                       ? "zaloPersonal.proxy.fix"
                       : "zaloPersonal.scanAgain",
+                  )}
+                </Button>
+              )}
+              {integration.channel === "telegramPersonal" && (
+                <Button
+                  onClick={() => {
+                    setOpen(false)
+                    router.push(telegramPersonalSettingsPath(workspaceId))
+                  }}
+                  size="sm"
+                  variant="outline"
+                >
+                  {t(
+                    integration.error === "proxy_unreachable"
+                      ? "telegramPersonal.proxy.fix"
+                      : "telegramPersonal.scanAgain",
                   )}
                 </Button>
               )}

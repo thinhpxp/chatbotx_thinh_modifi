@@ -30,6 +30,7 @@ import { MessageItem } from "./components/message-item"
 import { ResendMessageButton } from "./components/resend-message-button"
 import { findLatestMessageIdByAuthor } from "./lib/find-latest-message-id-by-author"
 import { canPrivateReplyToComment } from "./lib/private-reply"
+import { extractMessageSourceMsgId } from "./lib/telegram-rich-content"
 import type { MessageResourceWithRelations } from "./schema/resource"
 
 const START_INDEX = 100_000
@@ -354,6 +355,57 @@ export function MessageList() {
     })
   }
 
+  const [highlightedMessageId, setHighlightedMessageId] = useState<
+    string | null
+  >(null)
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(
+    () => () => {
+      if (highlightTimerRef.current) {
+        clearTimeout(highlightTimerRef.current)
+      }
+    },
+    [],
+  )
+
+  const quotedTargetByMsgId = useMemo(() => {
+    const map = new Map<
+      string,
+      { index: number; message: MessageResourceWithRelations }
+    >()
+    for (let i = 0; i < messages.length; i += 1) {
+      const item = messages[i]
+      if (!item) {
+        continue
+      }
+      const msgId = extractMessageSourceMsgId(item.sourceId)
+      if (msgId) {
+        map.set(msgId, { index: i, message: item })
+      }
+    }
+    return map
+  }, [messages])
+
+  const jumpToQuotedMessage = (msgId: string) => {
+    const entry = quotedTargetByMsgId.get(msgId)
+    if (!entry) {
+      return
+    }
+    virtuosoRef.current?.scrollToIndex({
+      index: entry.index,
+      align: "center",
+      behavior: "smooth",
+    })
+    setHighlightedMessageId(entry.message.id)
+    if (highlightTimerRef.current) {
+      clearTimeout(highlightTimerRef.current)
+    }
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedMessageId(null)
+    }, 1800)
+  }
+
   return (
     // `min-h-0`: Virtuoso's scroller is `height: 100%`, so without it this item
     // is floored at the full list height and pushes the composer below the fold
@@ -384,6 +436,7 @@ export function MessageList() {
                       message: comment,
                     })
                   }
+                  isHighlighted={highlightedMessageId === message.id}
                   key={message.id}
                   message={message}
                   onChangeHide={() => handleChangeHideState(message)}
@@ -395,9 +448,12 @@ export function MessageList() {
                     })
                   }}
                   onEdit={handleEditMessage}
+                  onJumpToMessage={jumpToQuotedMessage}
                   onPrivateReply={handlePrivateReplyComment}
                   onQuote={
-                    activeConversation?.groupId
+                    activeConversation?.groupId ||
+                    activeChannel === "zaloPersonal" ||
+                    activeChannel === "telegramPersonal"
                       ? (target) => setReplyToMessage(target, false)
                       : undefined
                   }
@@ -405,6 +461,9 @@ export function MessageList() {
                   renderResend={(failed) => (
                     <ResendMessageButton message={failed} />
                   )}
+                  resolveQuotedMessage={(msgId) =>
+                    quotedTargetByMsgId.get(msgId)?.message ?? null
+                  }
                   textFormatting={
                     message.type === "comment" ? undefined : bubbleFormatting
                   }

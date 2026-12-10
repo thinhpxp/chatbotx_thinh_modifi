@@ -25,6 +25,7 @@ import {
   integrationSendGridModel,
   integrationSmtpModel,
   integrationTelegramModel,
+  integrationTelegramPersonalModel,
   integrationThreadsModel,
   integrationTiktokModel,
   integrationVoiceModel,
@@ -362,6 +363,13 @@ export const buildConnectionStoreBindings = (
     identityColumn: "botId",
     onDisconnect: "keep_row",
     duplicateConstraint: "IntegrationTelegram_botId_key",
+  }),
+  telegramPersonal: makeChannelBinding({
+    table: integrationTelegramPersonalModel,
+    tableName: "IntegrationTelegramPersonal",
+    identityColumn: "telegramUserId",
+    onDisconnect: "keep_row",
+    duplicateConstraint: "IntegrationTelegramPersonal_telegramUserId_key",
   }),
   threads: makeChannelBinding({
     table: integrationThreadsModel,

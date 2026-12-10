@@ -77,6 +77,14 @@ import {
   getSentTemplateName,
 } from "../lib/payment-request-content"
 import {
+  detectFallbackTelegramEntities,
+  parseTelegramBotMeta,
+  parseTelegramButtons,
+  parseTelegramEntities,
+  parseTelegramQuoteMeta,
+  resolveQuoteFromMessage,
+} from "../lib/telegram-rich-content"
+import {
   getThreadControlActivity,
   getThreadControlContextCard,
   isThreadControlEcho,
@@ -89,6 +97,12 @@ import { MessageBubble } from "./message-bubble"
 import { MessageErrorBadge } from "./message-error-badge"
 import { ProductMessageBubble } from "./product-message-bubble"
 import { ReferredProductContext } from "./referred-product-context"
+import {
+  TelegramBotBadge,
+  TelegramFormattedText,
+  TelegramInteractiveKeyboard,
+  TelegramQuotePreview,
+} from "./telegram-rich-message"
 import { ThreadControlContextCard } from "./thread-control-context-card"
 import { ThreadControlDivider } from "./thread-control-divider"
 import { WhatsappCallCard } from "./whatsapp-call-card"
@@ -131,6 +145,9 @@ type MessageItemProps = {
   onReply?: (comment: { commentId: string; text: string }) => void
   onPrivateReply?: (comment: { commentId: string; text: string }) => void
   onQuote?: (message: MessageResourceWithRelations) => void
+  resolveQuotedMessage?: (msgId: string) => MessageResourceWithRelations | null
+  onJumpToMessage?: (msgId: string) => void
+  isHighlighted?: boolean
   /**
    * Whether THIS comment may be answered with a DM. A predicate rather than a
    * boolean because TikTok decides per comment, not per channel — see
@@ -253,9 +270,43 @@ export const MessageItem = (props: MessageItemProps) => {
     message.contentAttributes,
   )
   const groupSender = parseGroupSender(message.contentAttributes)
-  const quoteEntity = parseQuoteEntity(message.contentAttributes)
+  const rawQuoteEntity = parseTelegramQuoteMeta(message.contentAttributes)
+  const quotedTargetMessage =
+    rawQuoteEntity?.msgId && props.resolveQuotedMessage
+      ? props.resolveQuotedMessage(rawQuoteEntity.msgId)
+      : null
+  const quoteEntity = rawQuoteEntity
+    ? resolveQuoteFromMessage(rawQuoteEntity, quotedTargetMessage, t("you"))
+    : null
+  const quoteThumbnailAttachment =
+    quotedTargetMessage?.attachments?.find(
+      (att) => att.fileType === "image" || att.fileType === "gif",
+    ) ?? null
+  const jumpToQuotedHandler =
+    quoteEntity?.msgId && quotedTargetMessage && props.onJumpToMessage
+      ? () => props.onJumpToMessage?.(quoteEntity.msgId as string)
+      : undefined
   const mentionSpans = parseMentionSpans(message.contentAttributes)
   const groupEventEntity = parseGroupEventEntity(message.contentAttributes)
+  const telegramEntities = parseTelegramEntities(message.contentAttributes)
+  const telegramButtons = parseTelegramButtons(message.contentAttributes)
+  const telegramBotMeta = parseTelegramBotMeta(message.contentAttributes)
+  let effectiveTelegramEntities = telegramEntities
+  if (
+    effectiveTelegramEntities.length === 0 &&
+    telegramBotMeta.chatKind !== null
+  ) {
+    effectiveTelegramEntities = detectFallbackTelegramEntities(
+      message.text ?? "",
+    )
+  }
+  const viaBotLabel = telegramBotMeta.viaBot
+    ? t("telegramViaBot", {
+        bot: telegramBotMeta.viaBot.username
+          ? `@${telegramBotMeta.viaBot.username}`
+          : telegramBotMeta.viaBot.displayName,
+      })
+    : null
   // A partner's reply seen on the standby feed: outgoing side, but in the
   // muted bubble and captioned, so it never reads as the agent's own message.
   const isPartnerEcho = isThreadControlEcho(message.contentAttributes)
@@ -310,7 +361,13 @@ export const MessageItem = (props: MessageItemProps) => {
   }
 
   return (
-    <MessageBubble className="group" variant={variant}>
+    <MessageBubble
+      className={cn(
+        "group rounded-xl transition-colors duration-300",
+        props.isHighlighted && "bg-sky-500/10 ring-2 ring-sky-500/50",
+      )}
+      variant={variant}
+    >
       {variant === "left" && (avatarUrl || groupSender) && !whatsappCall && (
         <Avatar className="mt-2 size-7 self-start">
           <AvatarImage
@@ -333,10 +390,27 @@ export const MessageItem = (props: MessageItemProps) => {
         )}
       >
         {variant === "left" && groupSender && (
-          <span className="px-1 font-medium text-muted-foreground text-xs">
-            {groupSender.displayName}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5 px-1 text-muted-foreground text-xs">
+            <span className="font-medium">{groupSender.displayName}</span>
+            {telegramBotMeta.senderIsBot && <TelegramBotBadge />}
+            {viaBotLabel && <TelegramBotBadge label={viaBotLabel} />}
+          </div>
         )}
+        {!(variant === "left" && groupSender) &&
+          ((telegramBotMeta.senderIsBot && variant === "left") ||
+            viaBotLabel) && (
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-1.5 px-1",
+                variant === "right" && "justify-end",
+              )}
+            >
+              {telegramBotMeta.senderIsBot && variant === "left" && (
+                <TelegramBotBadge />
+              )}
+              {viaBotLabel && <TelegramBotBadge label={viaBotLabel} />}
+            </div>
+          )}
         {storyReply && <StoryReplyContext story={storyReply.story} />}
         {isPartnerEcho && (
           <span className="flex items-center gap-1 self-end text-muted-foreground text-xs">
@@ -393,9 +467,13 @@ export const MessageItem = (props: MessageItemProps) => {
                   )}
                 >
                   {quoteEntity && !isDeleted && (
-                    <QuotedMessagePreview
+                    <TelegramQuotePreview
                       defaultLabel={tGroups("quotedMessage")}
+                      isOutgoing={variant === "right"}
+                      jumpTitle={tGroups("jumpToQuoted")}
+                      onJump={jumpToQuotedHandler}
                       quote={quoteEntity}
+                      thumbnailAttachment={quoteThumbnailAttachment}
                     />
                   )}
                   {emailSubject && !isDeleted && (
@@ -411,20 +489,38 @@ export const MessageItem = (props: MessageItemProps) => {
                       </span>
                     )}
                     {!(isDeleted || translation?.mainText) &&
+                      effectiveTelegramEntities.length > 0 && (
+                        <TelegramFormattedText
+                          entities={effectiveTelegramEntities}
+                          isOutgoing={variant === "right"}
+                          mentions={mentionSpans}
+                          text={message.text ?? ""}
+                        />
+                      )}
+                    {!(isDeleted || translation?.mainText) &&
+                      effectiveTelegramEntities.length === 0 &&
                       mentionSpans.length > 0 && (
                         <MentionHighlightedText
+                          isOutgoing={variant === "right"}
                           mentions={mentionSpans}
                           text={message.text ?? ""}
                         />
                       )}
                     {!isDeleted &&
-                      (translation?.mainText || mentionSpans.length === 0) && (
+                      (translation?.mainText ||
+                        (effectiveTelegramEntities.length === 0 &&
+                          mentionSpans.length === 0)) && (
                         <FormattedText
                           {...textFormatting}
                           text={translation?.mainText ?? message.text ?? ""}
                         />
                       )}
                   </pre>
+                  {!isDeleted && telegramBotMeta.isEdited && (
+                    <div className="mt-0.5 text-[10px] opacity-65">
+                      ({t("telegramEdited")})
+                    </div>
+                  )}
                   {!isDeleted && translation?.footer}
                 </div>
               )}
@@ -438,6 +534,27 @@ export const MessageItem = (props: MessageItemProps) => {
                 {t("unsupportedContent")}
               </div>
             )}
+            {quoteEntity &&
+              !isDeleted &&
+              !suppressRawText &&
+              (!message.text || message.text.length === 0) &&
+              hasAttachments && (
+                <div
+                  className={cn(
+                    "px-2.5 pt-2 pb-1 text-sm",
+                    isPartnerEcho ? variants.left : variants[variant],
+                  )}
+                >
+                  <TelegramQuotePreview
+                    defaultLabel={tGroups("quotedMessage")}
+                    isOutgoing={variant === "right"}
+                    jumpTitle={tGroups("jumpToQuoted")}
+                    onJump={jumpToQuotedHandler}
+                    quote={quoteEntity}
+                    thumbnailAttachment={quoteThumbnailAttachment}
+                  />
+                </div>
+              )}
             {!isDeleted && hasAttachments && !whatsappCall && !flowResponse && (
               <RenderAttachments message={message} />
             )}
@@ -450,6 +567,14 @@ export const MessageItem = (props: MessageItemProps) => {
           </>
         )}
         {RenderContentAttributes(props, paymentRequests)}
+        {!(isDeleted || guestDisplay) && telegramButtons && (
+          <TelegramInteractiveKeyboard
+            createdAt={createdAt}
+            markup={telegramButtons}
+            messageId={message.id}
+            workspaceId={message.workspaceId}
+          />
+        )}
         {outgoingTranslationStatus && (
           <OutgoingTranslationStatus status={outgoingTranslationStatus} />
         )}
@@ -1190,7 +1315,6 @@ const RenderContentAttributes = (
     message.contentAttributes,
   )
   const _groupSender = parseGroupSender(message.contentAttributes)
-  const _quoteEntity = parseQuoteEntity(message.contentAttributes)
   const _mentionSpans = parseMentionSpans(message.contentAttributes)
   const _groupEventEntity = parseGroupEventEntity(message.contentAttributes)
   if (threadControlContext) {
@@ -1308,11 +1432,6 @@ type GroupSenderMeta = {
   externalUserId?: string
 }
 
-type QuoteMeta = {
-  senderName: string | null
-  text: string | null
-}
-
 type MentionSpan = {
   uid: string
   pos: number
@@ -1366,22 +1485,6 @@ function parseGroupSender(contentAttributes: unknown): GroupSenderMeta | null {
   }
 }
 
-function parseQuoteEntity(contentAttributes: unknown): QuoteMeta | null {
-  const raw = asRecord(asRecord(contentAttributes)?.quote)
-  if (!raw) {
-    return null
-  }
-  const senderName =
-    typeof raw.senderName === "string" && raw.senderName.trim()
-      ? raw.senderName
-      : null
-  const text = typeof raw.text === "string" && raw.text.trim() ? raw.text : null
-  if (!(senderName || text || raw.msgId)) {
-    return null
-  }
-  return { senderName, text }
-}
-
 function parseMentionSpans(contentAttributes: unknown): MentionSpan[] {
   const mentions = asRecord(contentAttributes)?.mentions
   if (!Array.isArray(mentions)) {
@@ -1430,9 +1533,11 @@ function parseGroupEventEntity(
 function MentionHighlightedText({
   text,
   mentions,
+  isOutgoing = false,
 }: {
   text: string
   mentions: readonly MentionSpan[]
+  isOutgoing?: boolean
 }) {
   const ordered = [...mentions]
     .filter((m) => m.pos < text.length && m.pos + m.len <= text.length)
@@ -1455,7 +1560,12 @@ function MentionHighlightedText({
     }
     parts.push(
       <span
-        className="rounded bg-blue-500/15 px-1 font-medium text-blue-600 dark:text-blue-300"
+        className={cn(
+          "rounded px-1",
+          isOutgoing
+            ? "bg-primary-foreground/20 font-semibold text-primary-foreground ring-1 ring-primary-foreground/35 ring-inset"
+            : "bg-blue-500/15 font-medium text-blue-600 dark:text-blue-300",
+        )}
         key={`m-${mention.pos}-${mention.uid}`}
       >
         {text.slice(mention.pos, mention.pos + mention.len)}
@@ -1467,23 +1577,6 @@ function MentionHighlightedText({
     parts.push(<span key={`t-${cursor}`}>{text.slice(cursor)}</span>)
   }
   return <>{parts}</>
-}
-
-function QuotedMessagePreview({
-  quote,
-  defaultLabel,
-}: {
-  quote: QuoteMeta
-  defaultLabel: string
-}) {
-  return (
-    <div className="mb-1.5 rounded-md border-current/40 border-s-2 bg-black/5 px-2 py-1 text-xs dark:bg-white/10">
-      {quote.senderName && (
-        <div className="truncate font-semibold">{quote.senderName}</div>
-      )}
-      <div className="truncate opacity-80">{quote.text ?? defaultLabel}</div>
-    </div>
-  )
 }
 
 function GroupSystemEventRow({

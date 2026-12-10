@@ -73,7 +73,10 @@ import {
   resumeSendQueue,
 } from "../lib/send-queue"
 import { createMessageWithRoutingBypassRequest } from "../schema/mutation"
-import type { MessageResource } from "../schema/resource"
+import type {
+  MessageResource,
+  MessageResourceWithRelations,
+} from "../schema/resource"
 import { ComposerTagGrid } from "./composer-tag-grid"
 import { FileUploadPreview } from "./file-upload"
 import {
@@ -235,9 +238,15 @@ export const MessageInput = () => {
     query: activeMention?.query ?? null,
   })
 
+  const isQuoteReply =
+    isGroupConversation ||
+    Boolean(
+      replyToMessage && replyToMessage.type !== "comment" && !isPrivateReply,
+    )
+
   // Sync replyToMessage store state → form field and focus input
   useEffect(() => {
-    if (isGroupConversation) {
+    if (isQuoteReply) {
       form.setValue("replyToMessageId", undefined)
       form.setValue("replyToMessageCreatedAt", undefined)
       form.setValue("isPrivateReply", undefined)
@@ -262,7 +271,7 @@ export const MessageInput = () => {
     if (replyToMessage) {
       textareaRef.current?.focus()
     }
-  }, [form, replyToMessage, isPrivateReply, isGroupConversation])
+  }, [form, replyToMessage, isPrivateReply, isQuoteReply])
 
   // Inbox translation. All of it is inert while the workspace has translation
   // off: the chip is hidden, no preview runs, and `translate` is never added to
@@ -400,13 +409,40 @@ export const MessageInput = () => {
       : undefined
 
   const appendOptimistic = useCallback(
-    (input: {
-      clientId?: string | undefined
-      isPrivateReply?: boolean | undefined
-      text?: string | undefined
-    }): string | undefined => {
+    (
+      input: {
+        clientId?: string | undefined
+        isPrivateReply?: boolean | undefined
+        text?: string | undefined
+        mentions?:
+          | { uid: string; pos: number; len: number; type?: number }[]
+          | undefined
+      },
+      quotedTarget?: MessageResourceWithRelations | null,
+    ): string | undefined => {
       if (!(input.text && input.clientId) || input.isPrivateReply) {
         return
+      }
+
+      const optimisticAttrs: Record<string, unknown> = {}
+      if (input.mentions && input.mentions.length > 0) {
+        optimisticAttrs.mentions = input.mentions
+      }
+      if (quotedTarget) {
+        const quotedGroupSender = (
+          quotedTarget.contentAttributes as {
+            groupSender?: { displayName?: string }
+          } | null
+        )?.groupSender
+        const quotedMsgId =
+          quotedTarget.sourceId?.split(":").pop() ??
+          quotedTarget.sourceId ??
+          quotedTarget.id
+        optimisticAttrs.quote = {
+          msgId: quotedMsgId,
+          senderName: quotedGroupSender?.displayName ?? null,
+          text: quotedTarget.text ?? null,
+        }
       }
 
       const optimisticMessage: MessageResource = {
@@ -418,7 +454,8 @@ export const MessageInput = () => {
         sourceId: null,
         contactInboxId: "",
         conversationId: conversation?.id ?? "",
-        contentAttributes: null,
+        contentAttributes:
+          Object.keys(optimisticAttrs).length > 0 ? optimisticAttrs : null,
         messageType: "outgoing",
         contentType: "text",
         senderType: "user",
@@ -518,14 +555,14 @@ export const MessageInput = () => {
       ...form.getValues(),
       clientId: createId(),
       bypassThreadControlLock,
-      replyToMessageId: isGroupConversation ? undefined : replyTarget?.id,
-      replyToMessageCreatedAt: isGroupConversation
+      replyToMessageId: isQuoteReply ? undefined : replyTarget?.id,
+      replyToMessageCreatedAt: isQuoteReply
         ? undefined
         : (replyTarget?.createdAt ?? undefined),
       isPrivateReply:
-        isGroupConversation || !replyToMessage ? undefined : isPrivateReply,
-      quoteMessageId: isGroupConversation ? replyTarget?.id : undefined,
-      quoteMessageCreatedAt: isGroupConversation
+        isQuoteReply || !replyToMessage ? undefined : isPrivateReply,
+      quoteMessageId: isQuoteReply ? replyTarget?.id : undefined,
+      quoteMessageCreatedAt: isQuoteReply
         ? (replyTarget?.createdAt ?? undefined)
         : undefined,
       ...(resolvedMentions.length > 0 ? { mentions: resolvedMentions } : {}),
@@ -546,7 +583,10 @@ export const MessageInput = () => {
     // Everything the message needs is in `parsed.data` (files, media, reply
     // target, routing bypass), so the composer can be cleared at once: the
     // queue sends it, in order, when its turn comes.
-    const optimisticMessageId = appendOptimistic(parsed.data)
+    const optimisticMessageId = appendOptimistic(
+      parsed.data,
+      isQuoteReply ? replyToMessage : null,
+    )
     updateSendQueue(conversation.id, (queue) =>
       enqueueSend(queue, {
         clientId: values.clientId,
@@ -589,6 +629,7 @@ export const MessageInput = () => {
     updateSendQueue,
     trackedMentions,
     isGroupConversation,
+    isQuoteReply,
   ])
 
   const selectMention = useCallback(
@@ -912,17 +953,17 @@ export const MessageInput = () => {
           )}
           {replyToMessage && (
             <div className="mx-2.5 mb-1 flex items-start gap-2 rounded-lg border-primary bg-muted px-3 py-2 text-sm">
-              {isGroupConversation && (
+              {isQuoteReply && (
                 <QuoteIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
               )}
-              {!isGroupConversation && isPrivateReply && (
+              {!isQuoteReply && isPrivateReply && (
                 <LockIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
               )}
-              {!(isGroupConversation || isPrivateReply) && (
+              {!(isQuoteReply || isPrivateReply) && (
                 <ReplyIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
               )}
               <span className="flex-1 truncate text-muted-foreground">
-                {isGroupConversation &&
+                {isQuoteReply &&
                 (
                   replyToMessage.contentAttributes as {
                     groupSender?: { displayName?: string }
@@ -946,7 +987,10 @@ export const MessageInput = () => {
                     </span>
                   )
                 )}
-                {replyToMessage.text || t("messages.facebookComment")}
+                {replyToMessage.text ||
+                  (isQuoteReply
+                    ? t("channelGroups.quotedMessage")
+                    : t("messages.facebookComment"))}
               </span>
               <Button
                 aria-label="Clear reply"

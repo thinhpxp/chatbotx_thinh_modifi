@@ -552,6 +552,14 @@ vi.mock("@chatbotx.io/sdk", () => ({
       : undefined,
   messageTypes: { enum: { incoming: "incoming", outgoing: "outgoing" } },
   echoOrigins: { enum: { firstParty: "firstParty", thirdParty: "thirdParty" } },
+  Integration: class IntegrationMock {
+    readonly config: unknown
+
+    constructor(config: unknown) {
+      this.config = config
+    }
+  },
+  probeVerify: vi.fn(),
   SdkException: class SdkException extends Error {},
   // Mirror of the real pure predicate — the module is fully mocked, so the
   // actual one-liner is restated here.

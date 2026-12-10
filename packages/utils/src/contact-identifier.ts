@@ -29,6 +29,7 @@ export const contactIdentifierFilterFields = z.enum([
   "instagramIgsid",
   "tiktokUserId",
   "telegramChatId",
+  "telegramPersonalUserId",
   "zaloUserId",
   "zaloPersonalUserId",
   "lineUserId",
@@ -163,6 +164,13 @@ export const CHANNEL_CONTACT_IDENTITIES: Record<
     sourceId: asSentIdentity(
       "fields.channelIdentity.telegramChatId",
       "telegramChatId",
+      "123456789",
+    ),
+  },
+  telegramPersonal: {
+    sourceId: asSentIdentity(
+      "fields.channelIdentity.telegramChatId",
+      "telegramPersonalUserId",
       "123456789",
     ),
   },

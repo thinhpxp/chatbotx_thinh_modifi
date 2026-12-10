@@ -27,6 +27,11 @@ export const router = {
       default: m.zaloPersonalAPI,
     })),
   ),
+  telegramPersonalAPI: lazy(() =>
+    import("@/features/integration-telegram-personal/api").then((m) => ({
+      default: m.telegramPersonalAPI,
+    })),
+  ),
   appointmentCalendarsAPI: lazy(() =>
     import("@/features/appointment-calendars/api").then((m) => ({
       default: m.appointmentCalendarsAPI,
